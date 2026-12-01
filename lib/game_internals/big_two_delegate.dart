@@ -372,13 +372,14 @@ class BigTwoDelegate extends TurnBasedGameDelegate<BigTwoState> with BigTwoDeckU
         // We should check `validateFirstPlay` as well if it's the first turn.
         
         // However, isBeating requires a previous hand.
-        if (state.lockedHandType == '') {
-            validCombinations.add(combo);
-        }
-        else if (state.isFirstTurn) {
+        // 第一手時 lockedHandType 也是空的，所以要先檢查第一手
+        if (state.isFirstTurn) {
              if (validateFirstPlay(state, combo)) {
                  validCombinations.add(combo);
              }
+        }
+        else if (state.lockedHandType == '') {
+            validCombinations.add(combo);
         } else {
              // Check if pattern matches locked pattern or is a bomb
              final lockedPattern = BigTwoCardPattern.fromJson(state.lockedHandType);
