@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:ok_multipl_poker/settings/avatar_selection_screen.dart';
 import 'package:provider/provider.dart';
 
+import '../style/design_system.dart';
+import '../style/my_button.dart';
 import '../style/palette.dart';
 import 'settings.dart';
 
@@ -41,6 +43,7 @@ class _OnboardingSheetState extends State<OnboardingSheet> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>();
     final palette = context.read<Palette>();
+    final theme = Theme.of(context);
 
     return ValueListenableBuilder<Locale>(
       valueListenable: settings.currentLocale,
@@ -48,7 +51,7 @@ class _OnboardingSheetState extends State<OnboardingSheet> {
         return PopScope(
           canPop: false, // Prevent dismissing without completing
           child: Container(
-            padding: const EdgeInsets.all(32),
+            padding: const EdgeInsets.all(DesignSystem.xl),
             decoration: BoxDecoration(
               color: palette.backgroundSettings,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -61,12 +64,9 @@ class _OnboardingSheetState extends State<OnboardingSheet> {
                   Text(
                     'welcome'.tr(),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontFamily: 'Permanent Marker',
-                      fontSize: 35,
-                    ),
+                    style: theme.textTheme.headlineSmall,
                   ),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: DesignSystem.xl),
 
                   // Avatar Selection
                   Center(
@@ -95,44 +95,42 @@ class _OnboardingSheetState extends State<OnboardingSheet> {
                               );
                             },
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: DesignSystem.s),
                           Text('tap_to_change_avatar'.tr()),
                         ],
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DesignSystem.l),
 
                   // Name Input
                   TextField(
                     controller: _nameController,
                     decoration: InputDecoration(
                       labelText: 'your_name'.tr(),
+                      labelStyle: TextStyle(color: theme.colorScheme.onSurface),
                       border: const OutlineInputBorder(),
+                      enabledBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: theme.colorScheme.onSurfaceVariant),
+                      ),
                     ),
                     onChanged: (value) {
                       settings.setPlayerName(value);
                     },
                   ),
 
-                  const SizedBox(height: 40),
+                  const SizedBox(height: DesignSystem.xxl),
 
                   // Let's Play Button
-                  ElevatedButton(
+                  MyButton(
                     onPressed: () {
                       settings.setHasCompletedOnboarding(true);
                       Navigator.of(context).pop();
                     },
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: Text(
-                      "lets_play".tr(),
-                      style: const TextStyle(fontSize: 20, fontFamily: 'Permanent Marker'),
-                    ),
+                    child: Text("lets_play".tr()),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DesignSystem.l),
                 ],
               ),
             ),

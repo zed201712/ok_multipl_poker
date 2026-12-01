@@ -76,3 +76,5 @@ Flutter (Mobile/Web)、Provider、Firebase Firestore & Auth、Go Router、Easy L
 | [specs/poker-99-board.md](specs/poker-99-board.md) | Poker 99 對局畫面 |
 | [specs/settings.md](specs/settings.md) | 設定、個人化、多國語言、License |
 | [specs/error-messages.md](specs/error-messages.md) | 錯誤訊息的顯示 |
+| [UI設計原則.md](UI設計原則.md) | 美術設計原則：色彩、對比度與無障礙、間距、排版 |
+| [specs/design-system.md](specs/design-system.md) | 顏色角色、主要/次要按鈕、字級、間距與已套用的畫面 |

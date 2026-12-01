@@ -7,13 +7,14 @@ class RoundedLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Chip(
       label: Text(title),
-      backgroundColor: Colors.orange.withOpacity(0.2),
-      shape: StadiumBorder(
-        side: BorderSide(color: Colors.orange),
-      ),
-    )
-    ;
+      backgroundColor: theme.colorScheme.surfaceContainerHighest,
+      // titleSmall keeps the label at its previous size; the chip default
+      // (labelLarge) is the 20 bold button style.
+      labelStyle: theme.textTheme.titleSmall!.copyWith(color: theme.colorScheme.onSurface),
+      shape: const StadiumBorder(side: BorderSide.none),
+    );
   }
 }

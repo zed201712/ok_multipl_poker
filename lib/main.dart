@@ -22,6 +22,7 @@ import 'firebase_options.dart';
 import 'player_progress/player_progress.dart';
 import 'router.dart';
 import 'settings/settings.dart';
+import 'style/app_theme.dart';
 import 'style/palette.dart';
 
 void main() async {
@@ -111,27 +112,7 @@ class MyApp extends StatelessWidget {
               localizationsDelegates: context.localizationDelegates,
               supportedLocales: context.supportedLocales,
               locale: context.locale,
-              theme:
-                  ThemeData.from(
-                    colorScheme: ColorScheme.fromSeed(
-                      seedColor: palette.darkPen,
-                      surface: palette.backgroundMain,
-                    ),
-                    textTheme: TextTheme(
-                      bodyMedium: TextStyle(color: palette.ink),
-                    ),
-                    useMaterial3: true,
-                  ).copyWith(
-                    // Make buttons more fun.
-                    filledButtonTheme: FilledButtonThemeData(
-                      style: FilledButton.styleFrom(
-                        textStyle: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 20,
-                        ),
-                      ),
-                    ),
-                  ),
+              theme: buildAppTheme(palette),
               routeInformationProvider: router.routeInformationProvider,
               routeInformationParser: router.routeInformationParser,
               routerDelegate: router.routerDelegate,

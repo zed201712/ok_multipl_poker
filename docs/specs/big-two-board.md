@@ -57,7 +57,7 @@
 
 ### 桌面出牌區（`BigTwoBoardCardArea`）
 - 左側：`lastPlayedHand` 不為空時顯示這手牌（小尺寸牌圖），標題 `game.last_played`（帶本輪鎖定牌型名稱）；鎖定牌型為空時用 `game.last_played_simple`。新一輪開始 `lastPlayedHand` 清空，這區消失。
-- 右側：`uselessCards`（本輪較早的牌 + 已結束各輪的牌）不為空時顯示一張主題卡背，標題 `game.discard_pile`。點擊開對話框，以格狀列出全部棄牌，`common.close` 關閉。
+- 右側：`uselessCards`（本輪較早的牌 + 已結束各輪的牌）不為空時顯示一張主題卡背，標題 `game.discard_pile`。點擊開對話框（`DiscardPileDialog`），以格狀列出全部棄牌，`common.close` 關閉；樣式見 [design-system.md](design-system.md#棄牌堆-dialoglibplay_sessiondiscard_pile_dialogdart)。
 - 欄位定義見 [big-two-rules.md](big-two-rules.md)。
 
 ### 自己的區域

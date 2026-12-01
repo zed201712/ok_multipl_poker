@@ -13,8 +13,17 @@ class MyButton extends StatefulWidget {
 
   final Color? color;
 
+  final bool _secondary;
+
+  /// Primary button: one per screen, for its main action.
   const MyButton(
-      {super.key, required this.child, this.onPressed, this.color});
+      {super.key, required this.child, this.onPressed, this.color})
+      : _secondary = false;
+
+  /// Secondary button: every other action.
+  const MyButton.secondary({super.key, required this.child, this.onPressed})
+      : color = null,
+        _secondary = true;
 
   @override
   State<MyButton> createState() => _MyButtonState();
@@ -35,6 +44,7 @@ class _MyButtonState extends State<MyButton>
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return MouseRegion(
       onEnter: (event) {
         _controller.repeat();
@@ -46,11 +56,16 @@ class _MyButtonState extends State<MyButton>
         turns: _controller.drive(const _MySineTween(0.005)),
         child: FilledButton(
           onPressed: widget.onPressed,
-          style: widget.color == null
-              ? null
-              : FilledButton.styleFrom(
-                  backgroundColor: widget.color,
-                ),
+          style: widget._secondary
+              ? FilledButton.styleFrom(
+                  backgroundColor: scheme.primaryContainer,
+                  foregroundColor: scheme.onPrimaryContainer,
+                )
+              : widget.color == null
+                  ? null
+                  : FilledButton.styleFrom(
+                      backgroundColor: widget.color,
+                    ),
           child: widget.child,
         ),
       ),
