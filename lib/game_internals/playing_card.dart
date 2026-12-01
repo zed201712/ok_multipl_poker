@@ -69,18 +69,19 @@ class PlayingCard extends Equatable {
   }
 
   /// Creates a full, shuffled deck of 52 cards.
-  static List<PlayingCard> createDeck() {
+  /// 傳入 [random] 可以重現同一副牌。
+  static List<PlayingCard> createDeck([Random? random]) {
     final List<PlayingCard> deck = [];
     for (final suit in CardSuit.values) {
       for (int value = 1; value <= 13; value++) {
         deck.add(PlayingCard(suit, value));
       }
     }
-    deck.shuffle();
+    deck.shuffle(random);
     return deck;
   }
 
-  static List<PlayingCard> createDeck54() {
+  static List<PlayingCard> createDeck54([Random? random]) {
     final List<PlayingCard> deck = [];
     for (final suit in CardSuit.values) {
       for (int value = 1; value <= 13; value++) {
@@ -89,7 +90,7 @@ class PlayingCard extends Equatable {
     }
     deck.add(PlayingCard.joker1());
     deck.add(PlayingCard.joker2());
-    deck.shuffle();
+    deck.shuffle(random);
     return deck;
   }
   

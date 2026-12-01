@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:ok_multipl_poker/entities/big_two_player.dart';
 import 'package:ok_multipl_poker/entities/big_two_state.dart';
 import 'package:ok_multipl_poker/entities/room.dart';
@@ -12,12 +14,17 @@ import 'package:collection/collection.dart';
 class BigTwoDelegate extends TurnBasedGameDelegate<BigTwoState> with BigTwoDeckUtilsMixin {
   ErrorMessageService? _errorMessageService;
 
+  /// 洗牌與排座位用；傳入固定種子可以重現同一局。
+  final Random? _random;
+
+  BigTwoDelegate({Random? random}) : _random = random;
+
   @override
   BigTwoState initializeGame(Room room) {
-    final deck = PlayingCard.createDeck();
+    final deck = PlayingCard.createDeck(_random);
     final players = <BigTwoPlayer>[];
     var seats = List<String>.from(room.seats);
-    seats = room.randomizeSeats ? (seats..shuffle()) : seats;
+    seats = room.randomizeSeats ? (seats..shuffle(_random)) : seats;
 
     // Add Virtual Player
     if (seats.length <= 2) {

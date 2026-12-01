@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:ok_multipl_poker/entities/poker_99_play_payload.dart';
 import 'package:ok_multipl_poker/entities/poker_99_state.dart';
 import 'package:ok_multipl_poker/entities/room.dart';
@@ -14,12 +16,17 @@ import 'package:collection/collection.dart';
 class Poker99Delegate extends TurnBasedGameDelegate<Poker99State> {
   ErrorMessageService? _errorMessageService;
 
+  /// 洗牌與排座位用；傳入固定種子可以重現同一局。
+  final Random? _random;
+
+  Poker99Delegate({Random? random}) : _random = random;
+
   @override
   Poker99State initializeGame(Room room) {
-    final deck = PlayingCard.createDeck54();
+    final deck = PlayingCard.createDeck54(_random);
     final players = <PokerPlayer>[];
     var seats = List<String>.from(room.seats);
-    seats = room.randomizeSeats ? (seats..shuffle()) : seats;
+    seats = room.randomizeSeats ? (seats..shuffle(_random)) : seats;
 
     // 初始手牌每人 5 張
     const cardsPerPlayer = 5;
