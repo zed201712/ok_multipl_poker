@@ -1,0 +1,108 @@
+# 大老二對局畫面
+
+路由 `/play` 的大老二畫面：配對前的等待介面、對局中的對手列、桌面出牌區、自己的手牌與操作按鈕，以及結束時的結算面板。本文件也描述 Poker 99 共用的牌圖、頭像、背景與標題框元件。
+
+## 相關檔案
+- `lib/play_session/play_session_screen.dart` — `/play` 頁面外框：背景圖、設定按鈕、放入 `BigTwoBoardWidget`
+- `lib/play_session/big_two_board_widget.dart` — 配對介面、對局版面、按鈕啟用條件、結算面板、慶祝效果
+- `lib/play_session/big_two_board_card_area.dart` — 桌面中央：上一手牌與棄牌堆
+- `lib/play_session/selectable_player_hand_widget.dart` — 牌型按鈕列 + 可點選的手牌（Poker 99 共用）
+- `lib/game_internals/card_player.dart` — 本機玩家手牌與已選牌的 `ChangeNotifier`（Poker 99 共用）
+- `lib/play_session/playing_card_image_widget.dart` — 主題圖片牌面（共用）
+- `lib/play_session/show_only_card_area_widget.dart`、`show_only_card_area_list.dart` — 只顯示、不可互動的牌列（Wrap）與牌格（Grid）（共用）
+- `lib/widgets/player_avatar_widget.dart` — 圓形頭像（共用）
+- `lib/widgets/background_image_widget.dart` — 全螢幕背景圖（共用，主選單也用）
+- `lib/widgets/card_container.dart` — 帶標題標籤的半透明框，標題可放上下左右（共用）
+- `lib/play_session/playing_card_widget.dart` — 純文字牌面（只有未使用的舊版面在用）
+- `lib/win_game/win_game_screen.dart` — `/play/won` 勝利頁（目前沒有流程會導向）
+
+## 行為
+
+### 頁面外框（`PlaySessionScreen`）
+- 背景為目前牌面主題的 `gameBackgroundImagePath`，鋪滿並蓋一層 30% 黑色（主題見 [settings.md](settings.md)）。
+- 右下有齒輪圖示，點擊 push `/settings`。
+
+### 配對介面
+遊戲狀態為空或 `matching` 時顯示，依本機狀態切換：
+
+| 本機狀態 | 顯示 | 動作 |
+|---|---|---|
+| idle（初始） | `ready` 文字、`match_room` 按鈕、`leave` 按鈕 | 配對 → 切到 waiting 並呼叫 `matchRoom()` |
+| waiting | `game.matching_status`（目前人數）+ 轉圈 | 收到任一狀態更新 → inRoom |
+| inRoom | `game.matching_status`（目前人數）、`start` 按鈕、`leave` 按鈕 | 開始 → `startGame()`（只有自己一人時改為單機模式，見 [bot-mode.md](bot-mode.md)） |
+
+- `leave`：狀態回 idle、`leaveRoom()`、回到 `/`（離開房間的效果見 [room.md](room.md)）。
+- 進入 playing 後本機狀態重設為 idle，供下次回到配對介面使用。
+
+### 對局版面
+以設計解析度 896×414（橫向）繪製，再用 `FittedBox` 等比縮放到螢幕。由上到下：
+
+```
+┌───────────────── 對手列（flex 2）─────────────────┐
+│        [左]   [上]   [右]                           │
+├──────────────── 桌面（flex 7）─────────────────────┤
+│   上一手牌                              棄牌堆      │
+├──────────────── 自己（flex 20）────────────────────┤
+│ 頭像 [輪到你了]   [Pass]  [取消]  [出牌]             │
+│ [單張][對子][順子][葫蘆][鐵支][同花順]               │
+│ 手牌 ...                                           │
+└────────────────────────────────────────────────────┘
+```
+
+### 對手列
+- 對手依座位順序取自己之後的玩家（含線上補位的虛擬玩家，顯示名稱為 `virtual_player1` 等）。
+- 3 位對手時，由左到右依序是：自己的上家（第 3 位）、對家（第 2 位）、下家（第 1 位）。不足 3 位時，第 1 位放中間、第 2 位放左邊。
+- 每位對手一個框：頭像、名稱、牌背圖示 + 剩餘張數；看不到對手的牌。
+- 輪到該對手 → 名稱變琥珀色。本輪已 pass → 背景變淡、名稱與數字變灰（優先於輪到的顏色）。
+
+### 桌面出牌區（`BigTwoBoardCardArea`）
+- 左側：`lastPlayedHand` 不為空時顯示這手牌（小尺寸牌圖），標題 `game.last_played`（帶本輪鎖定牌型名稱）；鎖定牌型為空時用 `game.last_played_simple`。新一輪開始 `lastPlayedHand` 清空，這區消失。
+- 右側：`uselessCards`（本輪較早的牌 + 已結束各輪的牌）不為空時顯示一張主題卡背，標題 `game.discard_pile`。點擊開對話框，以格狀列出全部棄牌，`common.close` 關閉。
+- 欄位定義見 [big-two-rules.md](big-two-rules.md)。
+
+### 自己的區域
+- 頭像使用設定中的 `playerAvatarNumber`（不是對局狀態裡的）。
+- 「輪到你了」標籤：輪到自己時琥珀底黑字，否則透明（仍佔位）。
+- 手牌：每次狀態更新時依大老二大小排序後顯示（預設尺寸）；點一張切換選取，選取的牌上移 10px。
+
+### 按鈕
+| 按鈕 | 啟用條件 | 按下 |
+|---|---|---|
+| 牌型按鈕 ×6（`patterns.<name>`） | 輪到自己，且手上有該牌型、能合法打出的組合 | 已選牌換成「下一個」合法組合；重複按會在所有候選間循環 |
+| Pass（`pass`） | 輪到自己，且不是第一手 | 送 `pass_turn` |
+| 取消（`cancel`） | 有選牌 | 清空選牌 |
+| 出牌（`play_action`） | 輪到自己，且選的牌符合壓牌規則 | 送 `play_cards`，清空選牌 |
+
+- 「能合法打出」「符合壓牌規則」都用 `BigTwoDelegate.checkPlayValidity`，規則見 [big-two-rules.md](big-two-rules.md)。
+- 對局中沒有離開按鈕；只有結算面板有。
+
+### 結算與慶祝
+- 遊戲狀態由 playing 變為 finished 時，所有玩家（不分勝負）在 0.5 秒後看到全螢幕彩帶並播放 `congrats` 音效，持續 2 秒。
+- finished 期間右下角顯示結算面板：
+  - `game.winner_status`：贏家名稱、已請求重開人數 / `participants` 總數。
+  - `game.restart`：送重開請求；所有真人都請求後重新發牌開局。
+  - `leave`：狀態回 idle、`endRoom()`、回到 `/`（見 [room.md](room.md)）。
+
+### 測試模式
+- 設定開啟測試模式時，每次 `processAction` 會把座位、鎖定牌型、上一手、pass 狀態組成除錯文字送進 `ErrorMessageService`（見 [error-messages.md](error-messages.md)），寫入畫面內部的文字控制器。
+
+### 共用元件
+- `PlayingCardImageWidget(card, image, {player, width, height})`：白底圓角（8）卡片，上方一行 `card.toString()`（例如 `♠10`，紅色花色用 `redPen`、黑色用 `ink`），下方為主題牌圖（`contain`）。尺寸常數：預設 57.1×88.9、small 寬 40、medium 寬 45（高度依比例）。傳入 `player` 時可拖曳並播放拖曳音效；大老二畫面不傳。
+- `ShowOnlyCardAreaWidget(cards)`：小尺寸牌圖置中 Wrap。`ShowOnlyCardAreaList(cards)`：小尺寸牌圖的 Grid，可捲動。
+- `SelectablePlayerHandWidget(buttonWidgets)`：上方一列外部傳入的按鈕（太寬時縮小），下方 Wrap 顯示 `CardPlayer.hand`，點擊呼叫 `toggleCardSelection`。
+- `CardPlayer`：`hand`、`selectedCards`；`replaceWith`（換整手牌）、`toggleCardSelection`、`setCardSelection`，每次變更都通知監聽者。
+- `PlayerAvatarWidget(avatarNumber, size = 40)`：白框圓形頭像，圖片取自 `settings.avatarList[avatarNumber]`（見 [settings.md](settings.md)）。
+- `BackgroundImageWidget(imagePath, child)`：圖片 cover 鋪滿 + 30% 黑色遮罩 + child。
+- `CardContainer(title, position, child)`：有 `title` 時在指定方位顯示圓角標籤。
+
+## 已知問題
+- 除錯面板 `_debugWidgets` 沒有被放進畫面，測試模式的除錯文字與 get/set 狀態功能看不到。`lib/play_session/big_two_board_widget.dart:505`
+- 只能顯示 3 位對手；線上房間 5–6 人時多出的對手不會顯示。`lib/play_session/big_two_board_widget.dart:339`
+- 結算面板的重開人數分母用 `participants.length`，含虛擬玩家（2 人局顯示 x / 3，但 2 人同意就會重開）。`lib/play_session/big_two_board_widget.dart:388`
+- Pass 按鈕只擋第一手，自由出牌時仍可按（規則層也沒擋，見 [big-two-rules.md](big-two-rules.md)）。`lib/play_session/big_two_board_widget.dart:562`
+- 結算面板的結束按鈕文字與配對介面的離開按鈕同為 `leave`，但行為是 `endRoom()`。`lib/play_session/big_two_board_widget.dart:489`
+- 換手牌（`replaceWith`）不清空 `selectedCards`；重開後舊的選牌可能殘留。`lib/game_internals/card_player.dart:47`
+- `CardPlayer.maxCards`（預設 13）沒有任何地方檢查，大老二手牌可達 18 張。`lib/game_internals/card_player.dart:23`
+- 桌面原本要顯示 `deckCards` 的區塊被寫死為空清單，永遠不顯示。`lib/play_session/big_two_board_card_area.dart:32`
+- `PlaySessionScreen._playerWon` 沒有被呼叫，`WinGameScreen`（`/play/won`）沒有流程會進入。`lib/play_session/play_session_screen.dart:118`
+- `PlayerAvatarWidget` 不檢查索引範圍，`avatarNumber` 超出 `avatarList` 會拋例外。`lib/widgets/player_avatar_widget.dart:19`

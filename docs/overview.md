@@ -1,0 +1,78 @@
+# 專案概覽
+
+用 Flutter 開發的多人撲克遊戲平台，目前包含「大老二 (Big Two)」與「Poker 99」兩款遊戲。以 Firebase Firestore 同步多人對局，也可以和電腦玩家單機對戰。
+
+## 功能與畫面
+
+| 畫面/功能 | 路由 | 用途 | 對應檔案 |
+|---|---|---|---|
+| 主選單 | `/` | 進入點，選擇遊戲、進入設定 | `lib/main_menu/main_menu_screen.dart` |
+| 大老二對局 | `/play` | 大老二遊戲桌面：發牌、出牌、玩家互動 | `lib/play_session/play_session_screen.dart` |
+| 結算畫面 | `/play/won` | 遊戲結束後顯示勝負與分數 | `lib/win_game/win_game_screen.dart` |
+| Poker 99 對局 | `/poker99` | Poker 99 遊戲桌面：點數加總與功能牌 | `lib/play_session/poker_99_play_session_screen.dart` |
+| 系統設定 | `/settings` | 音效、音樂、暱稱、頭像、牌面主題、語言等 | `lib/settings/settings_screen.dart` |
+
+路由定義在 `lib/router.dart`。
+
+## 架構
+
+依賴方向為 **UI → Controller (Provider) → Entity / Game Internals**。
+
+### 邊界圖
+
+```text
++-------------------------------------------------------------------------+
+| 展示層 (Presentation)                                                    |
+|   main_menu/   play_session/   win_game/   settings/   widgets/         |
++-----------------------------------+-------------------------------------+
+                                    | 透過 Provider 取得 Controller
++-----------------------------------v-------------------------------------+
+| 控制層 (Control)                                     multiplayer/        |
+|   房間：FirestoreRoomStateController                                    |
+|   對局：FirestoreBigTwoController / FirestorePoker99Controller          |
+|         └ 透過 GamePlayStrategy 切換：                                   |
+|             線上 → FirestoreTurnBasedGameController (Firestore)          |
+|             單機 → BotContext (本地)                                     |
+|   電腦玩家：big_two_ai/、poker_99_ai/                                    |
++-----------------------------------+-------------------------------------+
+                                    |
++-----------------------------------v-------------------------------------+
+| 核心數據與規則層 (Core & Data)                                           |
+|   entities/        Room、Participant、BigTwoState、Poker99State（JSON） |
+|   game_internals/  牌組、牌型、BigTwoDelegate、Poker99Delegate（純 Dart）|
++-------------------------------------------------------------------------+
+外部：Firebase Firestore（狀態同步）、Firebase Auth、shared_preferences（設定）
+```
+
+- `game_internals/` 不依賴 Firebase 或 Flutter UI，只放純粹的遊戲規則。
+- `entities/` 只負責資料結構與 JSON 轉換。
+- UI 不直接操作 Firestore，一律經過 Controller。
+
+## 資料流
+
+```text
+UI 操作 → Controller 寫入 Firestore（或單機模式寫入 BotContext）
+        → Controller 監聽狀態更新 → UI 重新渲染
+```
+
+各環節的細節見下方 spec。
+
+## 技術棧
+
+Flutter (Mobile/Web)、Provider、Firebase Firestore & Auth、Go Router、Easy Localization（zh / en / ja）、Audioplayers、QR Flutter。
+
+## 文件索引
+
+| 文件 | 說明 |
+|---|---|
+| [specs/room.md](specs/room.md) | 開房、加入、配對、房間請求、離開與結束房間 |
+| [specs/turn-based-sync.md](specs/turn-based-sync.md) | 回合制遊戲在 Firestore 上的狀態同步通用機制 |
+| [specs/bot-mode.md](specs/bot-mode.md) | 單機（電腦玩家）模式與線上模式 |
+| [specs/messages.md](specs/messages.md) | 房間訊息 |
+| [specs/big-two-rules.md](specs/big-two-rules.md) | 大老二規則：牌型、比較、回合、勝負 |
+| [specs/big-two-ai.md](specs/big-two-ai.md) | 大老二電腦玩家的出牌策略 |
+| [specs/big-two-board.md](specs/big-two-board.md) | 大老二對局畫面與共用的牌、頭像元件 |
+| [specs/poker-99-rules.md](specs/poker-99-rules.md) | Poker 99 規則、功能牌與電腦玩家策略 |
+| [specs/poker-99-board.md](specs/poker-99-board.md) | Poker 99 對局畫面 |
+| [specs/settings.md](specs/settings.md) | 設定、個人化、多國語言、License |
+| [specs/error-messages.md](specs/error-messages.md) | 錯誤訊息的顯示 |
