@@ -47,6 +47,7 @@
 - `game_internals/` 不依賴 Firebase 或 Flutter UI，只放純粹的遊戲規則。
 - `entities/` 只負責資料結構與 JSON 轉換。
 - UI 不直接操作 Firestore，一律經過 Controller。
+- Firestore 與 Auth 由 `lib/main.dart` 選定後以 Provider 提供；`flutter run --dart-define=FIREBASE=fake` 改用 `FakeFirebaseFirestore` 與已登入的 `MockFirebaseAuth`，不連 Firebase。
 
 ## 資料流
 

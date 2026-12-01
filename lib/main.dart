@@ -25,6 +25,9 @@ import 'settings/settings.dart';
 import 'style/app_theme.dart';
 import 'style/palette.dart';
 
+/// `flutter run --dart-define=FIREBASE=fake` 改用本地的假 Firestore 與已登入的假 Auth，不連 Firebase。
+const _useFakeFirebase = String.fromEnvironment('FIREBASE') == 'fake';
+
 void main() async {
   // Basic logging setup.
   Logger.root.level = kDebugMode ? Level.FINE : Level.INFO;
@@ -48,9 +51,18 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  final FirebaseFirestore firestore;
+  final FirebaseAuth auth;
+  if (_useFakeFirebase) {
+    firestore = FakeFirebaseFirestore();
+    auth = MockFirebaseAuth(signedIn: true);
+  } else {
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    firestore = FirebaseFirestore.instance;
+    auth = FirebaseAuth.instance;
+    await auth.signInAnonymously();
+  }
 
-  await FirebaseAuth.instance.signInAnonymously();
   runApp(
     EasyLocalization(
       supportedLocales: const [
@@ -61,9 +73,13 @@ void main() async {
       path: 'assets/translations',
       fallbackLocale: const Locale('en'),
       useOnlyLangCode: true,
-      child:
-      Provider<FirebaseFirestore>.value(value: FirebaseFirestore.instance, child: const MyApp()),
-      //Provider<FirebaseFirestore>.value(value: FakeFirebaseFirestore(), child: const MyApp()), //TODO
+      child: MultiProvider(
+        providers: [
+          Provider<FirebaseFirestore>.value(value: firestore),
+          Provider<FirebaseAuth>.value(value: auth),
+        ],
+        child: const MyApp(),
+      ),
     ),
   );
 }
@@ -82,8 +98,6 @@ class MyApp extends StatelessWidget {
         // `context.watch()` or `context.read()`.
         // See `lib/main_menu/main_menu_screen.dart` for example usage.
         providers: [
-          Provider<FirebaseAuth>(create: (context) => FirebaseAuth.instance),
-          //Provider<FirebaseAuth>(create: (context) => MockFirebaseAuth(signedIn: true)),//TODO
           Provider(create: (context) => SettingsController()),
           Provider(create: (context) => Palette()),
           ChangeNotifierProvider(create: (context) => PlayerProgress()),
