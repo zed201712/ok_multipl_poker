@@ -248,6 +248,8 @@ class BigTwoDelegate extends TurnBasedGameDelegate<BigTwoState> with BigTwoDeckU
   BigTwoState _passTurn(BigTwoState state, String playerId) {
     // Cannot pass if you have control
     if (state.lastPlayedById == playerId) return state;
+    // 第一手或自由出牌時一定要出牌
+    if (state.lockedHandType.isEmpty) return state;
 
     final playerIndex = state.participants.indexWhere((p) => p.uid == playerId);
     if (playerIndex == -1) return state;

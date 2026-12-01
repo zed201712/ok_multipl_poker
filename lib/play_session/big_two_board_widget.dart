@@ -559,7 +559,7 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
           children: [
             // Pass
             MyButton(
-              onPressed: isMyTurn && !bigTwoState.isFirstTurn
+              onPressed: isMyTurn && bigTwoState.lockedHandType.isNotEmpty
                   ? () {
                 _gameController.passTurn();
               }

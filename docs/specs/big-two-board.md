@@ -69,7 +69,7 @@
 | 按鈕 | 啟用條件 | 按下 |
 |---|---|---|
 | 牌型按鈕 ×6（`patterns.<name>`） | 輪到自己，且手上有該牌型、能合法打出的組合 | 已選牌換成「下一個」合法組合；重複按會在所有候選間循環 |
-| Pass（`pass`） | 輪到自己，且不是第一手 | 送 `pass_turn` |
+| Pass（`pass`） | 輪到自己，且正在跟牌（不是第一手或自由出牌，規則見 [big-two-rules.md](big-two-rules.md)） | 送 `pass_turn` |
 | 取消（`cancel`） | 有選牌 | 清空選牌 |
 | 出牌（`play_action`） | 輪到自己，且選的牌符合壓牌規則 | 送 `play_cards`，清空選牌 |
 
@@ -97,9 +97,7 @@
 
 ## 已知問題
 - 除錯面板 `_debugWidgets` 沒有被放進畫面，測試模式的除錯文字與 get/set 狀態功能看不到。`lib/play_session/big_two_board_widget.dart:505`
-- 只能顯示 3 位對手；線上房間 5–6 人時多出的對手不會顯示。`lib/play_session/big_two_board_widget.dart:339`
 - 結算面板的重開人數分母用 `participants.length`，含虛擬玩家（2 人局顯示 x / 3，但 2 人同意就會重開）。`lib/play_session/big_two_board_widget.dart:388`
-- Pass 按鈕只擋第一手，自由出牌時仍可按（規則層也沒擋，見 [big-two-rules.md](big-two-rules.md)）。`lib/play_session/big_two_board_widget.dart:562`
 - 結算面板的結束按鈕文字與配對介面的離開按鈕同為 `leave`，但行為是 `endRoom()`。`lib/play_session/big_two_board_widget.dart:489`
 - 換手牌（`replaceWith`）不清空 `selectedCards`；重開後舊的選牌可能殘留。`lib/game_internals/card_player.dart:47`
 - `CardPlayer.maxCards`（預設 13）沒有任何地方檢查，大老二手牌可達 18 張。`lib/game_internals/card_player.dart:23`

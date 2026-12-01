@@ -366,5 +366,23 @@ void main() {
       expect(state.passCount, 0);
     });
 
+    test('first turn: pass is rejected, must play', () {
+      final state = delegate.processAction(room, initialState, 'pass_turn', p1, {});
+
+      expect(state.toJsonString(), initialState.toJsonString());
+    });
+
+    test('free turn: pass is rejected, must play', () {
+      var state = delegate.processAction(room, initialState, 'play_cards', p1, {'cards': ['C3']});
+      state = delegate.processAction(room, state, 'pass_turn', p2, {});
+      state = delegate.processAction(room, state, 'pass_turn', p3, {});
+      state = delegate.processAction(room, state, 'pass_turn', p4, {});
+      expect(state.lockedHandType, '');
+
+      final afterPass = delegate.processAction(room, state, 'pass_turn', p1, {});
+
+      expect(afterPass.toJsonString(), state.toJsonString());
+    });
+
   });
 }

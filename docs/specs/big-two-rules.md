@@ -19,7 +19,7 @@
 - JSON：`{suit: <int>, value: <int>}`，`suit` 用 `internalRepresentation`：clubs=1、spades=2、hearts=3、diamonds=4。
 - `toString()`：花色符號 + A/J/Q/K/數字，例如 `♠10`、`♥A`；鬼牌為 `Joker`。
 - 花色顏色：♠♣ 黑、♥♦ 紅。
-- `createDeck()`：52 張（無鬼牌）並洗牌。
+- `createDeck()`：52 張（無鬼牌）並洗牌。`createDeck`／`createDeck54` 與兩個 delegate 都可以傳入 `Random`，用固定種子重現同一副牌與座位（測試用）。
 
 ### 大小
 - 點數：3 < 4 < … < K < A < 2（A 視為 14、2 視為 15）。
@@ -89,7 +89,7 @@
 - 送出者必須是 `currentPlayerId`，且 `lastPlayedById` 不是自己。
 - 該玩家 `hasPassed = true`、`lastPlayedById` 設為該玩家、`passCount` = 目前 `hasPassed` 的人數（含虛擬玩家），然後推進回合。
 - 本輪 pass 過的玩家直到新一輪開始前都會被跳過。
-- 第一手不能 pass 只由畫面擋（Pass 按鈕停用），規則層沒有檢查，見「已知問題」。
+- `lockedHandType` 為空（第一手或新一輪自由出牌）時不能 pass，一定要出牌；送出 pass 回傳原狀態。
 
 ### 回合推進與新一輪（`_nextTurn`）
 - 下一位：從目前玩家沿 `seats` 順時針找第一個 `hasPassed == false` 的人。
@@ -141,7 +141,5 @@
 - `startGame()`：房間人數 ≤ 1 時離開線上房間、改用單機模式，見 [bot-mode.md](bot-mode.md)。
 
 ## 已知問題
-- `pass_turn` 會把 `lastPlayedById` 改成 pass 的人，使「取得出牌權者不能 pass」的檢查幾乎不會成立；新一輪自由出牌的玩家仍可以 pass（畫面的 Pass 按鈕也沒擋）。`lib/game_internals/big_two_delegate.dart:250`、`:263`
-- 規則層沒有禁止第一手 pass，只靠畫面停用按鈕。`lib/game_internals/big_two_delegate.dart:248`
 - 牌型不支援同花（Flush）。`lib/game_internals/big_two_card_pattern.dart:4`
 - 啟用測試模式時，`processAction` 對不在 `seats` 的送出者做 `indexOfPlayerInSeats(...)!` 會拋例外。`lib/game_internals/big_two_delegate.dart:125`
