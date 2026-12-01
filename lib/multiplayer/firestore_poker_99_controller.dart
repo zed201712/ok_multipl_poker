@@ -87,7 +87,7 @@ class FirestorePoker99Controller {
       },
     );
 
-    _gamePlayStrategy = OnlineMultiplayerStrategy<Poker99State>(_gameController);
+    _gamePlayStrategy = OnlineMultiplayerStrategy<Poker99State>(_gameController, maxPlayers: 6);
   }
 
   /// 匹配並加入一個最多 6 人的遊戲房間。

@@ -21,7 +21,7 @@
 
 | 動作 | 線上模式 | 單機模式 |
 |---|---|---|
-| `matchRoom` | `matchAndJoinRoom(maxPlayers: 6)`；失敗回傳 `null` | 建立虛擬房間，回傳 `'bot_room'` |
+| `matchRoom` | `matchAndJoinRoom(maxPlayers)`，上限由遊戲決定：大老二 4、Poker 99 6；失敗回傳 `null` | 建立虛擬房間，回傳 `'bot_room'` |
 | `startGame` | 送 `start_game` 請求 | 本機開局 |
 | `restart` | 送 `game_action` `request_restart` | 重新建立虛擬房間（重新決定座位）並直接開局 |
 | `sendGameAction` | 送 `game_action` 請求 | 本機套用動作 |

@@ -88,7 +88,7 @@ class FirestoreBigTwoController {
       },
     );
 
-    _gamePlayStrategy = OnlineMultiplayerStrategy<BigTwoState>(_gameController);
+    _gamePlayStrategy = OnlineMultiplayerStrategy<BigTwoState>(_gameController, maxPlayers: 4);
   }
 
   /// 匹配並加入一個最多4人的遊戲房間。

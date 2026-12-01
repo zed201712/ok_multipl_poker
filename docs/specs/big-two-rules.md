@@ -134,6 +134,7 @@
 | `isVirtualPlayer` | 是否為補位的虛擬玩家 |
 
 ### 控制器（大老二特有部分）
+- 線上配對最多 4 人。
 - Firestore collection 為 `big_two_rooms`；回合同步、配對、離開見 [turn-based-sync.md](turn-based-sync.md)、[room.md](room.md)。
 - `playCards(cards)` 送 `play_cards`（牌轉成字串代碼）；`passTurn()` 送 `pass_turn`；`restart()` 送重開請求。
 - 建立 3 個電腦玩家 `bot_1`–`bot_3`（名稱 `Bot 1`–`Bot 3`、頭像 1–3），只在單機模式使用；輪到某個 bot 或遊戲結束時把狀態交給它，策略見 [big-two-ai.md](big-two-ai.md)。
@@ -142,6 +143,5 @@
 ## 已知問題
 - `pass_turn` 會把 `lastPlayedById` 改成 pass 的人，使「取得出牌權者不能 pass」的檢查幾乎不會成立；新一輪自由出牌的玩家仍可以 pass（畫面的 Pass 按鈕也沒擋）。`lib/game_internals/big_two_delegate.dart:250`、`:263`
 - 規則層沒有禁止第一手 pass，只靠畫面停用按鈕。`lib/game_internals/big_two_delegate.dart:248`
-- 5–6 人時只發 1 張餘牌，其餘餘牌不發也不進棄牌堆（線上房間上限為 6 人）。`lib/game_internals/big_two_delegate.dart:75`
 - 牌型不支援同花（Flush）。`lib/game_internals/big_two_card_pattern.dart:4`
 - 啟用測試模式時，`processAction` 對不在 `seats` 的送出者做 `indexOfPlayerInSeats(...)!` 會拋例外。`lib/game_internals/big_two_delegate.dart:125`

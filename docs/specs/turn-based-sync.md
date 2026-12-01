@@ -50,7 +50,7 @@
    - 房主 → 用 `initializeGame` 產生狀態，以 `matching` 寫回 `body`，本次結束（等下一次房間更新再往下走）。
    - 非房主 → 推 `null`。
 4. 以下只有房主執行：
-   - 狀態為 `matching`、`participants.length >= maxPlayers` 且 maxPlayers > 0 → 直接開局（不需要請求）。這裡的 maxPlayers 是本機 `matchAndJoinRoom` 傳入的值，線上固定 6。
+   - 狀態為 `matching`、`participants.length >= maxPlayers` 且 maxPlayers > 0 → 直接開局（不需要請求）。這裡的 maxPlayers 是本機 `matchAndJoinRoom` 傳入的值，由遊戲決定：大老二 4、Poker 99 6。
    - 否則依序處理 `RoomState.requests`。
 
 ### 遊戲請求
@@ -81,5 +81,5 @@
 - 請求在刪除完成前若又收到一次房間更新（例如房主剛寫回 `body`），同一個請求會被再處理一次（`:115-129`），能不能擋下重複動作要看 delegate。
 - `_handleGameAction` 沒有捕捉 `processAction` 或 `payload` 型別轉換的例外（`:158-167`），例外會在串流監聽裡拋出，而請求不會被刪除。
 - `_handleStartGame` 忽略傳入的 `room` 參數，改讀串流目前的值（`:132-134`）。
-- 開局時沒有更新 `maxPlayers`，要到第一個 `game_action` 才改（`:183`）。在這之前人數未滿 6 的房間仍會被其他人配對加入，而新加入者不在 `customState` 裡。
+- 開局時沒有更新 `maxPlayers`，要到第一個 `game_action` 才改（`:183`）。在這之前人數未滿上限的房間仍會被其他人配對加入，而新加入者不在 `customState` 裡。
 - 線上 maxPlayers 寫死 6（`online_multiplayer_strategy.dart:13`），所以只有 6 人到齊才會自動開局；大老二控制器的註解寫 4 人（`firestore_big_two_controller.dart:94`）。

@@ -24,7 +24,7 @@
 |---|---|
 | `creatorUid`, `managerUid` | 建立者 uid；建立時房主就是建立者 |
 | `title`, `matchMode`, `visibility` | 線上配對固定為 `'Turn Based Game'`、`'turn_based'`、`'public'`（`firestore_turn_based_game_controller.dart:207-213`） |
-| `maxPlayers` | 線上配對固定 6（`online_multiplayer_strategy.dart:13`）；遊戲中會被改成實際人數，見 [回合制同步](turn-based-sync.md) |
+| `maxPlayers` | 線上配對由遊戲決定：大老二 4、Poker 99 6（各遊戲控制器建立 `OnlineMultiplayerStrategy` 時傳入）；遊戲中會被改成實際人數，見 [回合制同步](turn-based-sync.md) |
 | `state` | 建立時 `'open'`，之後沒有任何程式修改它 |
 | `body` | 遊戲狀態 JSON 字串，建立時為空；格式見 [回合制同步](turn-based-sync.md) |
 | `randomizeSeats` | 線上配對為 `true`，由遊戲 delegate 在開局時決定是否洗座位 |
