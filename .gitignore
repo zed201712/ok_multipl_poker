@@ -139,3 +139,4 @@ app.*.symbols
 !/dev/ci/**/Gemfile.lock
 CHECKLIST.md
 explain/
+CHECKLIST.md
