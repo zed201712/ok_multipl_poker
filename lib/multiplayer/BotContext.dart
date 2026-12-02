@@ -84,10 +84,11 @@ class BotContext<T extends TurnBasedCustomState> {
 
     _isGameStarted = true;
     _streamSubscription?.cancel();
+    // 先推再訂閱：訂閱時重播剛推的開局狀態，機器人只被通知一次
+    updateStateAndAddStream(initialCustomState);
     _streamSubscription = controller.gameStateStream.listen((gameState) {
       _notifyBots();
     });
-    _updateState(initialCustomState);
   }
 
   void _updateState(T customState) {

@@ -1,10 +1,8 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ok_multipl_poker/entities/poker_99_play_payload.dart';
 import 'package:ok_multipl_poker/entities/poker_99_state.dart';
-import 'package:ok_multipl_poker/game_internals/card_suit.dart';
 import 'package:ok_multipl_poker/game_internals/playing_card.dart';
 import 'package:ok_multipl_poker/game_internals/poker_99_action.dart';
 import 'package:ok_multipl_poker/game_internals/poker_99_delegate.dart';
@@ -37,54 +35,6 @@ void main() {
 
     // 5. JSON 來回轉換不變
     expect(snapshot(Poker99State.fromJson(jsonDecode(snapshot(s)))), snapshot(s), reason: 'JSON 來回轉換');
-  }
-
-  /// 依功能牌表（spec「功能牌與點數」）隨機產生一個合法動作；只送合法的 value。
-  Poker99PlayPayload randomMove(Random random, Poker99State s, PlayingCard card, String pid) {
-    final code = PlayingCard.cardToString(card);
-    final score = s.currentScore;
-    T pickOne<T>(List<T> xs) => xs[random.nextInt(xs.length)];
-    String randomTarget() => pickOne(s.seats.where((uid) => uid != pid).toList());
-
-    Poker99PlayPayload addOrSub(int n) => score + n <= 99 && random.nextBool()
-        ? Poker99PlayPayload(cards: [code], action: Poker99Action.increase, value: n)
-        : Poker99PlayPayload(cards: [code], action: Poker99Action.decrease, value: -n);
-
-    if (card.isJoker()) {
-      final action = pickOne([
-        Poker99Action.skip,
-        Poker99Action.reverse,
-        Poker99Action.target,
-        Poker99Action.setToZero,
-        Poker99Action.setTo99,
-      ]);
-      return Poker99PlayPayload(
-        cards: [code],
-        action: action,
-        targetPlayerId: action == Poker99Action.target ? randomTarget() : '',
-      );
-    }
-    if (card.suit == CardSuit.spades && card.value == 1) {
-      return score + 1 <= 99 && random.nextBool()
-          ? Poker99PlayPayload(cards: [code], action: Poker99Action.increase, value: 1)
-          : Poker99PlayPayload(cards: [code], action: Poker99Action.setToZero);
-    }
-    switch (card.value) {
-      case 4:
-        return Poker99PlayPayload(cards: [code], action: Poker99Action.reverse);
-      case 5:
-        return Poker99PlayPayload(cards: [code], action: Poker99Action.target, targetPlayerId: randomTarget());
-      case 10:
-        return addOrSub(10);
-      case 11:
-        return Poker99PlayPayload(cards: [code], action: Poker99Action.skip);
-      case 12:
-        return addOrSub(20);
-      case 13:
-        return Poker99PlayPayload(cards: [code], action: Poker99Action.setTo99);
-      default: // A（非黑桃）、2、3、6–9
-        return Poker99PlayPayload(cards: [code], action: Poker99Action.increase, value: card.value);
-    }
   }
 
   test('隨機打完整局：牌數守恆、分數範圍、查詢與規則一致、非目前玩家動作無效、JSON 不變、一定結束', () {

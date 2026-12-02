@@ -29,6 +29,8 @@
 
 遊戲畫面送出的動作名稱與 payload 兩種模式相同：大老二是 `play_cards {cards}`、`pass_turn`；99 是 `play_cards`，payload 為 `Poker99PlayPayload`。
 
+同樣的初始狀態與同一串動作，兩種模式在開局後與每個動作後推上 `gameStateStream` 的狀態相同（線上是每位玩家看到的狀態）；由差異測試 `test/differential/bot_vs_online_test.dart` 驗證。
+
 ### 機器人
 | 遊戲 | 數量 | id / 名稱 | AI 類別 |
 |---|---|---|---|
@@ -39,7 +41,7 @@ avatarNumber 依序為 1..n。使用者資料取自建立控制器當下的 Fire
 
 ### BotContext（虛擬房間）
 - **建立房間**（`BotContext.dart:39-64`）：把使用者插到機器人名單中的隨機位置，組成 `Room`：房主與建立者都是使用者，`maxPlayers` = 機器人數 + 1，`randomizeSeats: false`，`body` 空。座位順序就是這個隨機插入後的順序。
-- **開局**（`:76-91`）：`initializeGame` 產生狀態，設為 `playing`，然後訂閱遊戲控制器的 `gameStateStream`。之後串流每推一次狀態就通知機器人一次。
+- **開局**（`:76-91`）：`initializeGame` 產生狀態，設為 `playing`，先推上 `gameStateStream`，再訂閱它。訂閱時會收到剛推的開局狀態，之後串流每推一次狀態就通知機器人一次，所以開局只通知機器人一次。
 - **使用者動作**（`:71-74`）：以使用者 uid 呼叫 delegate 的 `processAction`，把結果推上 `gameStateStream`。
 - **機器人動作**：機器人透過 `onAction` 回呼呼叫 `updateStateAndAddStream`（`:101-104`），同樣推上 `gameStateStream`，進而再通知下一個機器人。
 - **狀態推導**（`:93-100`）：`currentPlayerId`、`winner` 直接取自 `customState`；`winner` 非 `null` 時為 `finished`，否則為 `playing`。
@@ -47,8 +49,7 @@ avatarNumber 依序為 1..n。使用者資料取自建立控制器當下的 Fire
 - 推上串流用的是 `FirestoreTurnBasedGameController.debugLocalAddStream`，只更新本機串流，不寫 Firestore。
 
 ## 已知問題
-- `BotContext.startGame` 只更新內部狀態，沒有把開局狀態推上 `gameStateStream`（`BotContext.dart:90` 呼叫 `_updateState`，不是 `updateStateAndAddStream`）。開局後畫面要等機器人出手才會收到狀態；如果第一手輪到使用者，推論畫面會停在配對介面。此推論尚未在實機上驗證。
-- 切到單機模式後，線上的房間訂閱與每 5 秒的房主維護仍在執行（`firestore_room_state_controller.dart:54-58`）。Firestore 之後若再推來房間更新，`gameStateStream` 會被覆寫成線上狀態或 `null`。
+- 切到單機模式後，線上的房間訂閱與每 5 秒的房主維護仍在執行（`firestore_room_state_controller.dart:54-58`）。Firestore 之後若再推來房間更新，`gameStateStream` 會被覆寫成線上狀態或 `null`。包括開局時：`startGame` 先 `leaveRoom()`，若刪除房間後的 `null` 比單機的開局狀態晚送到，開局狀態會被蓋掉（差異測試裡重現過這個時序，正式流程尚未驗證）。
 - 大老二判斷輪到哪個機器人用 `gameState.currentPlayerId`（`firestore_big_two_controller.dart:83`），99 用 `gameState.customState.currentPlayerId`（`firestore_poker_99_controller.dart:82`）。BotContext 會讓兩者一致，所以目前結果相同。
 - `BotGameStrategy` 有一個沒有用到的型別參數 `T`（`bot_game_strategy.dart:4`）。
 - `FirestorePoker99Controller._gameStateSubscription` 從未被賦值，只在 dispose 時取消（`firestore_poker_99_controller.dart:31`、`:145`）。
