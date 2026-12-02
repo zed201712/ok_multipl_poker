@@ -25,8 +25,8 @@ ThemeData buildAppTheme(Palette palette) {
     ),
     useMaterial3: true,
   );
-  // Buttons not yet moved to MyButton (game screens are a scaled 896x414
-  // layout) keep their previous 14 / w500 label instead of the 20 bold one.
+  // Buttons not yet moved to MyButton (see "尚未套用" in
+  // docs/specs/design-system.md) keep their previous 14 / w500 label.
   final legacyLabel = theme.textTheme.titleSmall;
   return theme.copyWith(
     elevatedButtonTheme: ElevatedButtonThemeData(

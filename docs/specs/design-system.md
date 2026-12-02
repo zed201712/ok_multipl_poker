@@ -39,8 +39,8 @@ DesignSystem ──► buildAppTheme() ──► MaterialApp(theme:) ──► T
 
 | 種類 | 元件 | 用在 |
 |---|---|---|
-| 主要 | `MyButton` | 一個畫面最主要的動作：主選單的遊戲與設定、Onboarding 的「開始玩吧!」 |
-| 次要 | `MyButton.secondary` | 其餘動作：棄牌堆 dialog 的「關閉」 |
+| 主要 | `MyButton` | 一個畫面最主要的動作：主選單的遊戲與設定、Onboarding 的「開始玩吧!」、對局的出牌操作、開局前的「配對房間」「開始」、結算的「重新開始」 |
+| 次要 | `MyButton.secondary` | 其餘動作：棄牌堆 dialog 的「關閉」、開局前與結算的「離開」 |
 
 兩種共用：
 - 圓角膠囊形，字用 `DesignSystem.button`（20 粗體，算大字，對比度 4.5:1 即達 AAA）。字級不得低於 18.5。
@@ -48,7 +48,15 @@ DesignSystem ──► buildAppTheme() ──► MaterialApp(theme:) ──► T
 - 停用時用 Material 3 預設的停用樣式。
 - 可點範圍至少 48×48。
 
-對局畫面（大老二、Poker 99）、頭像選擇、提示框裡的按鈕仍是 Flutter 預設的 `ElevatedButton`／`TextButton`，尚未套用；它們的字維持改版前的 `titleSmall`（14），不跟著 button 級變成 20 粗體，因為對局畫面是 896×414 的縮放版面。
+### 尚未套用
+下列檔案的按鈕仍是 Flutter 預設的 `ElevatedButton`／`TextButton`，字維持改版前的 `titleSmall`（14）。除了這些檔案與 `MyButton` 本身，`lib/` 不得直接使用 `ElevatedButton`、`TextButton`、`FilledButton`、`OutlinedButton`（`test/unit/button_usage_test.dart` 依本清單檢查；圖示按鈕 `IconButton` 不在此限）。套用後從清單移除。
+
+- `lib/settings/avatar_selection_screen.dart`
+- `lib/settings/custom_name_dialog.dart`
+- `lib/widgets/error_overlay_widget.dart`
+- `lib/play_session/debug_text_widget.dart`
+- `lib/demo/demo_room_state_widget.dart`
+- `lib/demo/tic_tac_toe_game_page.dart`
 
 ## 字級
 5 級，對應到 `TextTheme`：display → `displaySmall`、title → `headlineSmall`、button → `labelLarge`、body → `bodyLarge`、caption → `bodySmall`。display 與 title 用 Permanent Marker；這個字體沒有中日文字，中日文標題會由系統字體顯示。

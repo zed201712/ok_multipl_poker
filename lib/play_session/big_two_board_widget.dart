@@ -27,7 +27,6 @@ import '../entities/big_two_player.dart';
 import '../services/error_message_service.dart';
 import '../settings/settings.dart';
 import '../style/confetti.dart';
-import '../style/palette.dart';
 
 class BigTwoBoardWidget extends StatefulWidget {
   // 定義設計解析度 (Design Resolution)
@@ -390,7 +389,7 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
               style: const TextStyle(color: Colors.white, fontSize: 24),
               textAlign: TextAlign.center,
             ),
-            ElevatedButton(
+            MyButton(
               onPressed: () {
                 _gameController.restart();
               },
@@ -408,7 +407,7 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
       children: [
         Text('ready'.tr()),
         const SizedBox(height: 20),
-        ElevatedButton(
+        MyButton(
           onPressed: _onMatchRoom,
           child: Text('match_room'.tr()),
         ),
@@ -432,7 +431,7 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
       children: [
         Text('game.matching_status'.tr(args: [_gameController.participantCount().toString()])),
         const SizedBox(height: 20),
-        ElevatedButton(
+        MyButton(
           onPressed: _onStartGame,
           child: Text('start'.tr()),
         ),
@@ -469,24 +468,24 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
   }
 
   Widget _leaveButton() {
-    return ElevatedButton(
+    return MyButton.secondary(
       onPressed: () {
         _localMatchStatus = _LocalMatchStatus.idle;
         _gameController.leaveRoom();
         GoRouter.of(context).go('/');
       },
-      child: Text('leave'.tr(), style: TextStyle(color: Palette().ink)),
+      child: Text('leave'.tr()),
     );
   }
 
   Widget _endButton() {
-    return ElevatedButton(
+    return MyButton.secondary(
       onPressed: () {
         _localMatchStatus = _LocalMatchStatus.idle;
         _gameController.endRoom();
         GoRouter.of(context).go('/');
       },
-      child: Text('leave'.tr(), style: TextStyle(color: Palette().ink)),
+      child: Text('leave'.tr()),
     );
   }
 
