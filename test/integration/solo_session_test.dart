@@ -14,7 +14,7 @@ import 'package:ok_multipl_poker/multiplayer/turn_based_game_state.dart';
 import 'package:ok_multipl_poker/settings/persistence/memory_settings_persistence.dart';
 import 'package:ok_multipl_poker/settings/settings.dart';
 
-/// 端對端：使用者一個人玩大老二（docs/specs/bot-mode.md「模式選擇」、room.md「離開房間」）。
+/// 整合測試（控制器層，不經過 UI）：使用者一個人玩大老二（docs/specs/bot-mode.md「模式選擇」、room.md「離開房間」）。
 ///
 /// 照遊戲畫面的呼叫順序直接呼叫控制器（big_two_board_widget.dart：建立 → 按配對 → 等待中按開始
 /// → 出牌 → leaveRoom 不等完成就導回主選單並 dispose）。再進來時畫面重建，所以第二局用新的控制器。
