@@ -58,7 +58,7 @@ AI 寫的程式常常把挑過的範例處理得很好，卻在大量沒人測�
 - 保留一部分 AI 看不到的測試（held-out），專門抓「只對看得到的測試寫特例」。
 - 檢查 diff 時，先看有沒有動到測試和設定檔。
 
-本專案的做法：規則檔清單寫在 `.claude/settings.json` 的 `permissions.ask`，AI 用 Edit／Write 工具寫入時跳出詢問等人同意；擋不到的寫法（`sed -i`、`>` 重導向、腳本間接寫、`git checkout`、`rm`）由 `tool/rule_files_changed.sh` 事後列出。held-out 測試先不做：鐵則測試與差異測試是隨機輸入，AI 很難針對它們寫特例。
+本專案的做法：規則檔清單寫在 `.claude/settings.json` 的 `permissions.ask`，AI 用 Edit／Write 工具寫入時跳出詢問等人同意。測試 `test/` 不跳詢問，人批准修改方向就等於同意寫測試，改動由檢查員從事後清單看；擋不到的寫法（`sed -i`、`>` 重導向、腳本間接寫、`git checkout`、`rm`）由 `tool/rule_files_changed.sh` 事後列出。held-out 測試先不做：鐵則測試與差異測試是隨機輸入，AI 很難針對它們寫特例。
 
 ### 檢查時的分工
 寫程式的 agent 不檢查自己的成果，只負責流程：

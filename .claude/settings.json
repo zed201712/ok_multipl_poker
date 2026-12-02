@@ -1,7 +1,6 @@
 {
   "permissions": {
     "ask": [
-      "Edit(/test/**)",
       "Edit(/analysis_options.yaml)",
       "Edit(/.github/**)",
       "Edit(/.claude/settings.json)",

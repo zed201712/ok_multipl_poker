@@ -9,7 +9,7 @@ description: 改完 lib/ 要宣告完成前的檢查分工：開檢查 subagent 
 
 主 agent 是**調度者**：收集材料、開 subagent、記錄結果。「通過」由檢查 subagent 判，主 agent 只核對它給的證據是否屬實。
 
-規則檔（測試、lint、CI、本 skill、權限清單）清單只寫在 `.claude/settings.json` 的 `permissions.ask`。寫入它們會跳出詢問等人同意；擋不到的寫法由 `tool/rule_files_changed.sh` 事後列出。
+規則檔（lint、CI、本 skill、權限清單）清單寫在 `.claude/settings.json` 的 `permissions.ask`，寫入它們會跳出詢問等人同意。測試 `test/` 不跳詢問：人批准修改方向就等於同意寫測試。兩者的變動與擋不到的寫法都由 `tool/rule_files_changed.sh` 事後列出。
 
 ## 一輪的步驟
 
@@ -33,7 +33,7 @@ description: 改完 lib/ 要宣告完成前的檢查分工：開檢查 subagent 
 
 3. **PASS**：主 agent 打開證據指到的行與輸出，確認屬實 → 打勾 CHECKLIST → 回報人，回報裡列出規則檔變動。證據對不上 → 當作 FAIL。
 
-4. **FAIL**：開測試 subagent（前景跑，寫 `test/` 時會跳詢問，人在那裡審測試）。給它檢查員的 FAIL 項目與證據，要它：
+4. **FAIL**：開測試 subagent（前景跑）。給它檢查員的 FAIL 項目與證據，要它：
    1. 寫一個重現問題的失敗測試，跑一次確認紅。
    2. 只改 `lib/` 修到綠；既有測試保持原樣。
    3. 回報測試檔、紅與綠的輸出。
