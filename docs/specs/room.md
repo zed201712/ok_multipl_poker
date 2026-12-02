@@ -33,14 +33,14 @@
 | `createdAt`, `updatedAt` | server timestamp；每次 `updateRoom` 都會刷新 `updatedAt` |
 
 子集合：
-- `{collection}/{roomId}/requests/{id}`：`requestId, roomId, participantId, managerUid, body, createdAt`（`:553-561`）。
-- `{collection}/{roomId}/responses/{id}`：`requestId, responseId, roomId, participantId, body, createdAt`（`:606-614`）。
+- `{collection}/{roomId}/requests/{id}`：`requestId, roomId, participantId, managerUid, body, createdAt`（`:556-564`）。
+- `{collection}/{roomId}/responses/{id}`：`requestId, responseId, roomId, participantId, body, createdAt`（`:609-617`）。
 
 ### 訂閱
 - 控制器建立後訂閱整個集合（`roomsStream`），並每 5 秒執行一次房主維護（`:49-59`、`:109-119`）。
 - `setRoomId(roomId)` 把房間文件、requests、responses 三個串流合成 `RoomState` 推到 `roomStateStream`（`:67-88`）：
-  - requests 只讀 `managerUid == 自己` 的文件，依 `createdAt` 由新到舊（`:473-484`）。
-  - responses 只讀 `participantId == 自己` 的文件（`:486-497`）。
+  - requests 只讀 `managerUid == 自己` 的文件，依 `createdAt` 由新到舊（`:476-487`）。
+  - responses 只讀 `participantId == 自己` 的文件（`:489-500`）。
   - 房間文件不存在時 `room` 為 `null`。
   - `roomId` 為空時推 `null`；未登入時丟例外。
 
@@ -57,47 +57,50 @@
 - 送出 join 後不等待核准就訂閱房間；核准結果反映在房間文件的 `participants`。
 
 ### 房間請求
-任何參與者呼叫 `sendRequest(roomId, body)`；`managerUid` 沒給時用目前 `RoomState` 裡的房主（`:507-563`）。兩者都沒有就丟例外 `targetManagerUid isEmpty.`。
+任何參與者呼叫 `sendRequest(roomId, body)`；`managerUid` 沒給時用目前 `RoomState` 裡的房主（`:510-566`）。兩者都沒有就丟例外 `targetManagerUid isEmpty.`。
 
-- **房主自己送的請求不寫 Firestore**：若自己是目前房間的房主，產生一個 `isLocal: true`、id 為 `localRequest_<uuid>` 的請求，插到目前 `RoomState.requests` 最前面後直接重新處理一次（`:531-551`）。本地請求不會被刪除，因為 Firestore 上沒有這份文件。
-- 每次 `RoomState` 更新，若自己是房主，依序處理所有請求（`:326-345`）：
+- **房主自己送的請求不寫 Firestore**：若自己是目前房間的房主，產生一個 `isLocal: true`、id 為 `localRequest_<uuid>` 的請求，插到目前 `RoomState.requests` 最前面後直接重新處理一次（`:534-554`）。本地請求不會被刪除，因為 Firestore 上沒有這份文件。
+- 每次 `RoomState` 更新，若自己是房主，依序處理所有請求（`:329-348`）：
 
 | `body.action` | 誰送 | 房主怎麼處理 |
 |---|---|---|
-| `join`（含 `name`, `avatarNumber`） | `matchRoom`、`requestToJoinRoom` | transaction（`:347-388`）：已在房內 → 只刪請求；人數已滿 → 寫一筆 response `{status: denied, reason: room_full}` 並刪請求；否則把參與者加進 `participants` 與 `seats` 並刪請求 |
-| `leave` | `leaveRoom` | transaction（`:390-416`）：從 `participants` 與 `seats` 移除送出者並刪請求；房間不存在時只刪請求 |
+| `join`（含 `name`, `avatarNumber`） | `matchRoom`、`requestToJoinRoom` | transaction（`:350-391`）：已在房內 → 只刪請求；人數已滿 → 寫一筆 response `{status: denied, reason: room_full}` 並刪請求；否則把參與者加進 `participants` 與 `seats` 並刪請求 |
+| `leave` | `leaveRoom` | transaction（`:393-419`）：從 `participants` 與 `seats` 移除送出者並刪請求；房間不存在時只刪請求 |
 | `alive` | `sendAlivePing` | 只刪除請求 |
 | `end_room` | `endRoom` | 刪除房間文件，刪除請求，並停止處理本輪剩下的請求 |
 | `start_game`, `game_action` | 遊戲控制器 | 這裡不處理，見 [回合制同步](turn-based-sync.md) |
 
 ### 離開房間（leaveRoom）
-畫面上的離開按鈕呼叫 `leaveRoom` 後立刻導回 `/`（`big_two_board_widget.dart:471-479`、`poker_99_board_widget.dart:503-511`）。`leaveRoom`（`firestore_room_state_controller.dart:250-271`）：
+畫面上的離開按鈕呼叫 `leaveRoom` 後立刻導回 `/`（`big_two_board_widget.dart:471-479`、`poker_99_board_widget.dart:503-511`）。
+
+遊戲控制器的 `leaveRoom` 先停止監聽這個房間（`setRoomId(null)`，`gameStateStream` 變 `null`），再做下面的處理；之後不會再收到這個房間的更新。停止監聽是同步的，所以畫面不等 `leaveRoom` 完成就銷毀控制器也不會出錯。
+
+`leaveRoom`（`firestore_room_state_controller.dart:250-270`）：
 - 房間不存在 → 不做事。
-- 自己是房主且還有其他人 → `handoverRoomManager` 把房主交給 `participants` 中第一個不是自己的人（transaction，`:291-322`），再送 `leave` 請求。
+- 自己是房主且還有其他人 → `handoverRoomManager` 在同一個 transaction 裡把房主交給 `participants` 中第一個不是自己的人，並把自己移出 `participants` 與 `seats`（`:290-325`）；不送 `leave` 請求，因為自己已停止監聽，沒有人會處理寄給自己的請求。
 - 自己是房主且只剩自己 → 直接刪除房間。
 - 不是房主 → 送 `leave` 請求給房主。
 - 失敗時由遊戲控制器顯示錯誤（見 [錯誤訊息](error-messages.md)）。
 
 ### 結束房間（endRoom）
-遊戲結束畫面上的按鈕呼叫 `endRoom` 後導回 `/`（`big_two_board_widget.dart:400`、`:482-490`；`poker_99_board_widget.dart:454`、`:514-522`）。`endRoom`（`firestore_room_state_controller.dart:273-289`）：
+遊戲結束畫面上的按鈕呼叫 `endRoom` 後導回 `/`（`big_two_board_widget.dart:400`、`:482-490`；`poker_99_board_widget.dart:454`、`:514-522`）。`endRoom`（`firestore_room_state_controller.dart:272-288`）：
 - 房間裡只有自己 → 直接刪除房間。
 - 還有其他人 → 送 `end_room` 請求，房主收到後刪除整個房間。任何參與者都能觸發，不檢查身分。
 - 刪除房間只刪房間文件，不刪 `requests`、`responses` 子集合。
 
 ### 房間存活與房主
 - **房主維護**（`:121-135`）：對集合中每個 `managerUid == 自己` 的房間，`updatedAt` 距今超過 30 秒就刪除房間；超過 15 秒就寫一次空更新刷新 `updatedAt`。在集合有變動時與每 5 秒各執行一次。
-- **接管房主**（`:418-461`）：非房主收到房間更新時，若 `updatedAt` 距今超過 30 秒且房內至少 2 人，依「除房主外的 participants 順序」計算順位 n，等到距 `updatedAt` 超過 `30 秒 + 3 秒 × n` 時，用 transaction 確認房主沒變就把自己設成房主。
+- **接管房主**（`:421-464`）：非房主收到房間更新時，若 `updatedAt` 距今超過 30 秒且房內至少 2 人，依「除房主外的 participants 順序」計算順位 n，等到距 `updatedAt` 超過 `30 秒 + 3 秒 × n` 時，用 transaction 確認房主沒變就把自己設成房主。
 
 ### 未使用的舊實作
 - `FirestoreRoomController`：操作 `rooms` 集合與 `participants` 子集合（`Participant` 實體）；沒有任何地方建立它。
 - `FirestoreController`：把舊的 `BoardState` 兩個出牌區同步到 `matches/match_1/areas/*`；只在 `play_session_screen.dart:15` 被 import，從未建立。
 
 ## 已知問題
-- 拒絕加入的 response 寫入的 `participantId` 是房主自己（`firestore_room_state_controller.dart:602-611`），而 responses 只讀 `participantId == 自己`（`:491`），所以被拒的玩家收不到；目前也沒有任何地方讀取 `RoomState.responses`。被拒的玩家仍停留在已訂閱的房間畫面。
-- `sendResponse` 在 transaction 的 callback 裡執行（`:363`），transaction 重試時可能重複寫入。
-- 房主離開時，`leave` 請求的 `managerUid` 用的是交接前讀到的房主（自己，`:264`）。如果本地狀態已經更新成新房主，這筆請求會寫進 Firestore，但新房主只讀 `managerUid == 自己` 的請求，讀不到，離開的人就留在 `participants` 裡。
+- 拒絕加入的 response 寫入的 `participantId` 是房主自己（`firestore_room_state_controller.dart:605-614`），而 responses 只讀 `participantId == 自己`（`:494`），所以被拒的玩家收不到；目前也沒有任何地方讀取 `RoomState.responses`。被拒的玩家仍停留在已訂閱的房間畫面。
+- `sendResponse` 在 transaction 的 callback 裡執行（`:366`），transaction 重試時可能重複寫入。
 - 接管房主只在非房主收到房間更新時判斷（`:93-95`）。房主斷線後沒有人再寫房間文件，非房主就收不到更新，接管不會發生；房間也因為沒有房主維護而不會被刪除（`matchRoom` 會把它當成不活躍而略過）。
-- `sendAlivePing`（`:581`）與 `requestToJoinRoom`（`:565`）沒有呼叫端。
-- `_approveJoinRequest` 在請求沒帶 `avatarNumber` 時寫入字串 `'1'`（`:375`），而 `ParticipantInfo` 以數字解析（`participant_info.g.dart:13`），之後解析房間會失敗。目前的呼叫端都有帶數字，所以不會觸發。
+- `sendAlivePing`（`:584`）與 `requestToJoinRoom`（`:568`）沒有呼叫端。
+- `_approveJoinRequest` 在請求沒帶 `avatarNumber` 時寫入字串 `'1'`（`:378`），而 `ParticipantInfo` 以數字解析（`participant_info.g.dart:13`），之後解析房間會失敗。目前的呼叫端都有帶數字，所以不會觸發。
 - 房間刪除後 `requests`、`responses` 子集合留在 Firestore（`:190-192`）。
 - 開局後到第一個動作之前，`maxPlayers` 還是 6，房間仍可被配對加入（見 [回合制同步](turn-based-sync.md) 的已知問題）。

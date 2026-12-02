@@ -261,7 +261,6 @@ class FirestoreRoomStateController {
       final otherParticipants = room.participants.where((p) => p.id != userId).toList();
       if (otherParticipants.isNotEmpty) {
         await handoverRoomManager(roomId: roomId);
-        await sendRequest(roomId: roomId, managerUid: room.managerUid, body: {'action': 'leave'});
       } else {
         await deleteRoom(roomId: roomId);
       }
@@ -313,9 +312,13 @@ class FirestoreRoomStateController {
       }
 
       final newManagerId = room.participants.firstWhere((p) => p.id != currentUserId).id;
+      final self = room.participants.firstWhere((p) => p.id == currentUserId);
 
+      // 交接同時移出自己：離開的房主已停止監聽，不能再靠 leave 請求移除自己
       transaction.update(roomRef, {
         'managerUid': newManagerId,
+        'participants': FieldValue.arrayRemove([self.toJson()]),
+        'seats': FieldValue.arrayRemove([currentUserId]),
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });

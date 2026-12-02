@@ -223,6 +223,8 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
 
   Future<void> leaveRoom() async {
     final roomId = roomStateController.roomStateStream.value?.room?.roomId;
+    // 先同步停止監聽：之後這個房間的更新不會蓋掉 gameStateStream，畫面不等完成就 dispose 也安全
+    roomStateController.setRoomId(null);
     if (roomId != null) {
       try {
         await roomStateController.leaveRoom(roomId: roomId);

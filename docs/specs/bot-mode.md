@@ -13,7 +13,7 @@
 
 ### 模式選擇
 - 遊戲控制器建立時一律是線上模式（`firestore_big_two_controller.dart:91`、`firestore_poker_99_controller.dart:90`）。
-- `startGame()` 時，若目前房間的 `participants` ≤ 1（包含還沒有房間）→ 先對線上房間 `leaveRoom()`（只剩自己的房主會直接刪除房間，見 [房間](room.md)），再換成單機模式並呼叫它的 `matchRoom()` 建立虛擬房間，最後 `startGame()`（`firestore_big_two_controller.dart:115-123`、`firestore_poker_99_controller.dart:114-122`）。
+- `startGame()` 時，若目前房間的 `participants` ≤ 1（包含還沒有房間）→ 先對線上房間 `leaveRoom()`（停止監聽線上房間，只剩自己的房主會直接刪除房間，見 [房間](room.md)；之後線上的房間更新不會蓋掉單機狀態），再換成單機模式並呼叫它的 `matchRoom()` 建立虛擬房間，最後 `startGame()`（`firestore_big_two_controller.dart:115-123`、`firestore_poker_99_controller.dart:114-122`）。
 - 房裡有 2 人以上 → 留在線上模式，送 `start_game` 請求（見 [回合制同步](turn-based-sync.md)）。
 - 切換只會從線上到單機。控制器跟著遊戲畫面建立與銷毀，回主選單再進來會重新從線上模式開始。
 
@@ -49,7 +49,6 @@ avatarNumber 依序為 1..n。使用者資料取自建立控制器當下的 Fire
 - 推上串流用的是 `FirestoreTurnBasedGameController.debugLocalAddStream`，只更新本機串流，不寫 Firestore。
 
 ## 已知問題
-- 切到單機模式後，線上的房間訂閱與每 5 秒的房主維護仍在執行（`firestore_room_state_controller.dart:54-58`）。Firestore 之後若再推來房間更新，`gameStateStream` 會被覆寫成線上狀態或 `null`。包括開局時：`startGame` 先 `leaveRoom()`，若刪除房間後的 `null` 比單機的開局狀態晚送到，開局狀態會被蓋掉（差異測試裡重現過這個時序，正式流程尚未驗證）。
 - 大老二判斷輪到哪個機器人用 `gameState.currentPlayerId`（`firestore_big_two_controller.dart:83`），99 用 `gameState.customState.currentPlayerId`（`firestore_poker_99_controller.dart:82`）。BotContext 會讓兩者一致，所以目前結果相同。
 - `BotGameStrategy` 有一個沒有用到的型別參數 `T`（`bot_game_strategy.dart:4`）。
 - `FirestorePoker99Controller._gameStateSubscription` 從未被賦值，只在 dispose 時取消（`firestore_poker_99_controller.dart:31`、`:145`）。
