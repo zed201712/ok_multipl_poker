@@ -2,7 +2,6 @@
 .flutter-plugins-dependencies
 .idea/
 .metadata
-analysis_options.yaml
 android/
 build/
 firebase.json
@@ -15,6 +14,13 @@ README.md
 windows/
 *CLAUDE.md
 **claude/
+# 規則保護：只讓 Claude Code 權限清單與檢查流程 skill 進 git（AI測試原則.md §3）
+!/.claude/
+/.claude/*
+!/.claude/settings.json
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/verify-change/
 ignore_docs/
 
 # Miscellaneous

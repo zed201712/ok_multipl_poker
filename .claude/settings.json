@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "ask": [
+      "Edit(/test/**)",
+      "Edit(/analysis_options.yaml)",
+      "Edit(/.github/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/skills/verify-change/**)",
+      "Edit(/tool/rule_files_changed.sh)"
+    ]
+  }
+}
