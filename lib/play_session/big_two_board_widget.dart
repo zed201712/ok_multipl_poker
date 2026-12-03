@@ -7,6 +7,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ok_multipl_poker/play_session/big_two_board_card_area.dart';
 import 'package:ok_multipl_poker/play_session/opponent_seat.dart';
+import 'package:ok_multipl_poker/play_session/turn_label.dart';
 import 'package:ok_multipl_poker/widgets/game_table.dart';
 import 'package:ok_multipl_poker/widgets/player_avatar_widget.dart';
 import 'package:provider/provider.dart';
@@ -240,24 +241,7 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
                                       size: 40,
                                     ),
                                     const SizedBox(height: 4),
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: isMyTurn ? Colors.amber : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(20),
-                                        ),
-                                        child: Text(
-                                          "your_turn".tr(),
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: isMyTurn ? Colors.black : Colors.transparent,
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                                    TurnLabel(isMyTurn: isMyTurn),
                                   ],
                                 ),
                               ),

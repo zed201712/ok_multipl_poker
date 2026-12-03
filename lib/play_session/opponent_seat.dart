@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ok_multipl_poker/style/app_theme.dart';
 import 'package:ok_multipl_poker/widgets/card_container.dart';
 import 'package:ok_multipl_poker/widgets/player_avatar_widget.dart';
 
@@ -28,40 +29,39 @@ class OpponentSeat extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    final colors = theme.extension<GameTableColors>()!;
+
     final cardCount = player.cards.length;
     final hasPassed = player.hasPassed;
 
-    final Color backgroundColor = hasPassed
-        ? Colors.black.withValues(alpha: 0.35)
-        : Colors.black.withValues(alpha: 0.55);
-
-    final Color nameColor = hasPassed
-        ? Colors.grey.shade400
-        : (isCurrentTurn ? Colors.amberAccent : Colors.white);
-
-    final Color countColor = hasPassed
-        ? Colors.grey.shade300
-        : Colors.white;
-
-    final Color iconColor = hasPassed
-        ? Colors.grey.shade500
-        : Colors.blueGrey.shade200;
+    final Color nameColor = isCurrentTurn ? colors.currentTurn : colors.onTable;
 
     final avatar = PlayerAvatarWidget(avatarNumber: player.avatarNumber, size: 40);
 
-    final playingNow = Text(
-      'game.playing_now'.tr(),
-      style: theme.textTheme.bodySmall?.copyWith(
-        color: Colors.amberAccent,
-        fontWeight: FontWeight.bold,
-      ),
-    );
+    // The top line: whose turn it is wins over having passed.
+    final Widget? status = isCurrentTurn
+        ? Text(
+            'game.playing_now'.tr(),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.currentTurn,
+              fontWeight: FontWeight.bold,
+            ),
+          )
+        : hasPassed
+            ? Text(
+                'pass'.tr(),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onTable,
+                  fontWeight: FontWeight.bold,
+                ),
+              )
+            : null;
     final ringedAvatar = isCurrentTurn
         ? Container(
             key: turnRingKey,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.amberAccent, width: 4),
+              border: Border.all(color: colors.currentTurn, width: 4),
             ),
             child: avatar,
           )
@@ -72,21 +72,21 @@ class OpponentSeat extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: theme.textTheme.bodyLarge?.copyWith(
         color: nameColor,
-        fontWeight: hasPassed ? FontWeight.w500 : FontWeight.w600,
+        fontWeight: FontWeight.w600,
         letterSpacing: 0.3,
       ),
     );
     final count = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.style, color: iconColor, size: 22),
+        Icon(Icons.style, color: colors.onTable, size: 22),
         const SizedBox(width: 4),
         Text(
           '$cardCount',
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.bold,
-            color: countColor,
+            color: colors.onTable,
           ),
         ),
       ],
@@ -95,12 +95,12 @@ class OpponentSeat extends StatelessWidget {
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: CardContainer(
-        color: backgroundColor,
+        color: colors.table,
         child: direction == Axis.vertical
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (isCurrentTurn) playingNow,
+                  if (status != null) status,
                   ringedAvatar,
                   const SizedBox(height: 4),
                   name,
@@ -116,7 +116,7 @@ class OpponentSeat extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (isCurrentTurn) playingNow,
+                      if (status != null) status,
                       name,
                       count,
                     ],

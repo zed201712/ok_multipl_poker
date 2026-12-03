@@ -52,6 +52,6 @@
 - `firestore_turn_based_game_controller.dart:22` — 控制器的 `errorMessageService` 沒有任何訂閱者，房間／動作失敗時玩家沒有任何回饋。
 - `error_overlay_widget.dart:6`、`alert_overlay.dart:3` — 兩個元件在 `lib/` 中都沒有被使用。
 - `alert_overlay.dart:56-58` — 檔尾註解的範例使用不存在的參數 `onClose`（實際參數為 `onTap`）。
-- `big_two_board_widget.dart:73`、`poker_99_board_widget.dart:72` — 對 `errorStream` 的訂閱沒有保存、沒有取消；畫面自建的 `_errorMessageServices`（`:53`）也從未 `dispose()`。
-- `poker_99_delegate.dart:15,73` — 存了 `ErrorMessageService` 但從未使用；`poker_99_board_widget.dart:73` 寫入的除錯文字框沒有顯示在畫面上。
+- `big_two_board_widget.dart:74`、`poker_99_board_widget.dart:74` — 對 `errorStream` 的訂閱沒有保存、沒有取消；畫面自建的 `_errorMessageServices`（`:54`、`:55`）也從未 `dispose()`。
+- `poker_99_delegate.dart:15,73` — 存了 `ErrorMessageService` 但從未使用；`poker_99_board_widget.dart:75` 寫入的除錯文字框沒有顯示在畫面上。
 - `big_two_delegate.dart:123-136` — 以 `showError` 輸出非錯誤的狀態快照，命名與用途不符。

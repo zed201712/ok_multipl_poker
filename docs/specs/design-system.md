@@ -37,6 +37,9 @@ DesignSystem ──► buildAppTheme() ──► MaterialApp(theme:) ──► T
 | 標題標籤底色 | `surfaceContainerHighest` |
 | 對局牌桌 | `GameTableColors.table` / `onTable`（ThemeExtension，不是 ColorScheme 的角色） |
 | 牌桌上的主要按鈕 | `buildTableTheme()` 的 `primary` / `onPrimary`（= `tablePrimary` / `tableOnPrimary`） |
+| 對局的座位（對手座位） | `GameTableColors.table` 底、`onTable` 字與圖示 |
+| 目前出牌的玩家（頭像外框、名稱、「出牌中」、「輪到你」標籤底） | `GameTableColors.currentTurn`；標籤的字 `onCurrentTurn` |
+| 下一位出牌的玩家（Poker 99 的名稱、「下個出牌」標籤底） | `GameTableColors.nextTurn`；標籤的字 `onNextTurn` |
 
 ### 牌桌
 - 對局畫面在背景插圖上鋪一張實心、沒有紋理的牌桌，牌都放在牌桌上。背景插圖與牌面插圖是同一種畫風，牌直接放在插圖上會和背景混在一起（圖地關係），遮罩只能調暗、去不掉紋理（[NN/g — Text Over Images](https://www.nngroup.com/articles/text-over-images/)；[UI設計原則.md](../UI設計原則.md) 原則 5、6）。
@@ -45,6 +48,8 @@ DesignSystem ──► buildAppTheme() ──► MaterialApp(theme:) ──► T
 - 牌桌上的按鈕用同一個種子色產生的深色配色（`buildTableTheme()`，元件用 `GameTableTheme` 包起來），釘住 `tablePrimary`／`tableOnPrimary`／`tableOnSurface`。原因：app 的配色是給淺色底的，放在深色牌桌上，主要按鈕和牌桌不到 3:1，停用按鈕（`onSurface` 38%）只有約 1.1:1，幾乎看不見；Material 3 在深色底上本來就改用淺色版的角色。
   - 主要按鈕：`tablePrimary` 底、`tableOnPrimary` 字。底色與牌桌至少 3:1（非文字元件），字與底色至少 4.5:1（大字）。
   - 停用：Material 3 預設樣式（`tableOnSurface` 12% 底、38% 字）。停用元件不要求對比度，但字與牌桌至少 2.5:1，讓玩家看得出按鈕在那裡。
+- 對局畫面上牌桌外的座位與輪次標籤，底色一律實心（座位用 `table`，標籤用 `currentTurn`／`nextTurn`），不用半透明遮罩：放在插圖上的文字對比度會隨插圖變，沒辦法保證（同上，圖地關係）。
+- 輪次顏色（`currentTurn`、`nextTurn`）在牌桌上至少 7:1（名稱是一般文字），配字色（`onCurrentTurn`、`onNextTurn`）與底色至少 7:1。`nextTurn`／`onNextTurn` 沿用 `tablePrimary`／`tableOnPrimary`，不另加輔助色（原則 1：輔助色越少越好）。
 
 ## 按鈕
 

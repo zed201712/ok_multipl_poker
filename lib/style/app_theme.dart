@@ -25,7 +25,16 @@ ThemeData buildAppTheme(Palette palette) {
     ),
     useMaterial3: true,
   ).copyWith(
-    extensions: const [GameTableColors(table: DesignSystem.table, onTable: DesignSystem.onTable)],
+    extensions: const [
+      GameTableColors(
+        table: DesignSystem.table,
+        onTable: DesignSystem.onTable,
+        currentTurn: DesignSystem.currentTurn,
+        onCurrentTurn: DesignSystem.onCurrentTurn,
+        nextTurn: DesignSystem.tablePrimary,
+        onNextTurn: DesignSystem.tableOnPrimary,
+      ),
+    ],
   );
   // Buttons not yet moved to MyButton (see "尚未套用" in
   // docs/specs/design-system.md) keep their previous 14 / w500 label.
@@ -56,16 +65,46 @@ ThemeData buildTableTheme(ThemeData base) {
   );
 }
 
-/// Colors for the game table, which has no [ColorScheme] role.
+/// Colors for the game table and the seats around it, which have no
+/// [ColorScheme] role.
 class GameTableColors extends ThemeExtension<GameTableColors> {
   final Color table;
   final Color onTable;
 
-  const GameTableColors({required this.table, required this.onTable});
+  /// The player whose turn it is.
+  final Color currentTurn;
+  final Color onCurrentTurn;
+
+  /// The player who plays next (Poker 99).
+  final Color nextTurn;
+  final Color onNextTurn;
+
+  const GameTableColors({
+    required this.table,
+    required this.onTable,
+    required this.currentTurn,
+    required this.onCurrentTurn,
+    required this.nextTurn,
+    required this.onNextTurn,
+  });
 
   @override
-  GameTableColors copyWith({Color? table, Color? onTable}) =>
-      GameTableColors(table: table ?? this.table, onTable: onTable ?? this.onTable);
+  GameTableColors copyWith({
+    Color? table,
+    Color? onTable,
+    Color? currentTurn,
+    Color? onCurrentTurn,
+    Color? nextTurn,
+    Color? onNextTurn,
+  }) =>
+      GameTableColors(
+        table: table ?? this.table,
+        onTable: onTable ?? this.onTable,
+        currentTurn: currentTurn ?? this.currentTurn,
+        onCurrentTurn: onCurrentTurn ?? this.onCurrentTurn,
+        nextTurn: nextTurn ?? this.nextTurn,
+        onNextTurn: onNextTurn ?? this.onNextTurn,
+      );
 
   @override
   GameTableColors lerp(GameTableColors? other, double t) => other == null
@@ -73,5 +112,9 @@ class GameTableColors extends ThemeExtension<GameTableColors> {
       : GameTableColors(
           table: Color.lerp(table, other.table, t)!,
           onTable: Color.lerp(onTable, other.onTable, t)!,
+          currentTurn: Color.lerp(currentTurn, other.currentTurn, t)!,
+          onCurrentTurn: Color.lerp(onCurrentTurn, other.onCurrentTurn, t)!,
+          nextTurn: Color.lerp(nextTurn, other.nextTurn, t)!,
+          onNextTurn: Color.lerp(onNextTurn, other.onNextTurn, t)!,
         );
 }

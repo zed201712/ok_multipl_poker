@@ -22,6 +22,8 @@ import 'package:ok_multipl_poker/multiplayer/turn_based_game_state.dart';
 import 'package:ok_multipl_poker/multiplayer/game_status.dart';
 import 'package:ok_multipl_poker/style/my_button.dart';
 import 'package:ok_multipl_poker/play_session/selectable_player_hand_widget.dart';
+import 'package:ok_multipl_poker/play_session/turn_label.dart';
+import 'package:ok_multipl_poker/style/app_theme.dart';
 import '../audio/audio_controller.dart';
 import '../audio/sounds.dart';
 import '../entities/poker_player.dart';
@@ -276,24 +278,7 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
                                       size: 40,
                                     ),
                                     const SizedBox(height: 4),
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: isMyTurn ? Colors.amber : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(20),
-                                        ),
-                                        child: Text(
-                                          isMyTurn ? "your_turn".tr() : (isNextTurn ? 'poker_99.next_turn'.tr() : "your_turn".tr()),
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: isMyTurn ? Colors.black : (isNextTurn ? Colors.lightBlueAccent : Colors.transparent),
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                                    TurnLabel(isMyTurn: isMyTurn, isNextTurn: isNextTurn),
                                   ],
                                 ),
                               ),
@@ -512,7 +497,7 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
   }
 
   List<Widget> _buildOpponents(List<PokerPlayer> otherPlayers, Poker99State poker99State) {
-    return otherPlayers.map((e)=>_OpponentHand(poker99State: poker99State, player: e)).toList();
+    return otherPlayers.map((e)=>Poker99OpponentSeat(poker99State: poker99State, player: e)).toList();
   }
 
   Widget _leaveButton() {
@@ -538,13 +523,15 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
   }
 }
 
-class _OpponentHand extends StatelessWidget {
+/// An opponent's seat in the opponent row. See docs/specs/poker-99-board.md「對局中佈局」.
+class Poker99OpponentSeat extends StatelessWidget {
   final Poker99State poker99State;
   final PokerPlayer player;
 
-  const _OpponentHand({
+  const Poker99OpponentSeat({
     required this.poker99State,
     required this.player,
+    super.key,
   });
 
   @override
@@ -556,10 +543,10 @@ class _OpponentHand extends StatelessWidget {
     final isCurrentTurn = player.uid == poker99State.currentPlayerId;
     final isNextTurn = player.uid == poker99State.nextPlayerId();
 
-    final Color backgroundColor = Colors.black.withValues(alpha: 0.55);
+    final colors = theme.extension<GameTableColors>()!;
     final Color nameColor = isCurrentTurn
-        ? Colors.amberAccent
-        : (isNextTurn ? Colors.lightBlueAccent : Colors.white);
+        ? colors.currentTurn
+        : (isNextTurn ? colors.nextTurn : colors.onTable);
 
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -567,7 +554,7 @@ class _OpponentHand extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           CardContainer(
-            color: backgroundColor,
+            color: colors.table,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -588,18 +575,18 @@ class _OpponentHand extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Icon(
+                Icon(
                   Icons.style,
-                  color: Colors.white70,
+                  color: colors.onTable,
                   size: 22,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   '$cardCount',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: colors.onTable,
                   ),
                 ),
               ],

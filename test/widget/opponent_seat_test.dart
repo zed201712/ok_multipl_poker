@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ok_multipl_poker/entities/big_two_player.dart';
 import 'package:ok_multipl_poker/play_session/opponent_seat.dart';
+import 'package:ok_multipl_poker/style/design_system.dart';
 
 import 'table_test_harness.dart';
 
@@ -47,4 +48,37 @@ void main() {
     expect(tester.getCenter(find.text('Bot1')).dx,
         greaterThan(tester.getRect(find.byKey(OpponentSeat.turnRingKey)).right));
   });
+
+  Color seatColor(WidgetTester tester) {
+    final box = tester.widget<Container>(
+        find.descendant(of: find.byType(OpponentSeat), matching: find.byType(Container)).first);
+    return (box.decoration! as BoxDecoration).color!;
+  }
+
+  Color nameColor(WidgetTester tester) => tester.widget<Text>(find.text('Bot1')).style!.color!;
+
+  testWidgets('座位是實心牌桌色，已 pass 也一樣', (tester) async {
+    await pumpSeat(tester, isCurrentTurn: false);
+    expect(seatColor(tester), DesignSystem.table);
+    await pumpSeat(tester, isCurrentTurn: false, hasPassed: true);
+    expect(seatColor(tester), DesignSystem.table);
+  });
+
+  testWidgets('已 pass：顯示「跳過」，名稱維持牌桌上的字色', (tester) async {
+    await pumpSeat(tester, isCurrentTurn: false, hasPassed: true);
+    expect(find.text('pass'), findsOneWidget);
+    expect(nameColor(tester), DesignSystem.onTable);
+  });
+
+  testWidgets('沒 pass：不顯示「跳過」', (tester) async {
+    await pumpSeat(tester, isCurrentTurn: false);
+    expect(find.text('pass'), findsNothing);
+  });
+
+  testWidgets('已 pass 又輪到他：只顯示「出牌中」，名稱是目前玩家色', (tester) async {
+    await pumpSeat(tester, isCurrentTurn: true, hasPassed: true);
+    expect(find.text('pass'), findsNothing);
+    expect(nameColor(tester), DesignSystem.currentTurn);
+  });
 }
+

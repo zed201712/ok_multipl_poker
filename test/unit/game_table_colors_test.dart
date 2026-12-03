@@ -42,4 +42,29 @@ void main() {
   test('白色牌面與牌桌至少 3:1（非文字元件，原則 3）', () {
     expect(contrast(Colors.white, DesignSystem.table), greaterThanOrEqualTo(3));
   });
+
+  test('輪次顏色的值（nextTurn 沿用牌桌按鈕色）', () {
+    expect(DesignSystem.currentTurn, const Color(0xffffd740));
+    expect(DesignSystem.onCurrentTurn, const Color(0xff000000));
+  });
+
+  test('theme 的 GameTableColors 帶輪次顏色', () {
+    final colors = theme.extension<GameTableColors>()!;
+    expect(colors.currentTurn, DesignSystem.currentTurn);
+    expect(colors.onCurrentTurn, DesignSystem.onCurrentTurn);
+    expect(colors.nextTurn, DesignSystem.tablePrimary);
+    expect(colors.onNextTurn, DesignSystem.tableOnPrimary);
+  });
+
+  test('輪次顏色在牌桌上至少 7:1（名稱是一般文字，原則 3）', () {
+    final colors = theme.extension<GameTableColors>()!;
+    expect(contrast(colors.currentTurn, DesignSystem.table), greaterThanOrEqualTo(7));
+    expect(contrast(colors.nextTurn, DesignSystem.table), greaterThanOrEqualTo(7));
+  });
+
+  test('輪次標籤的字與底色至少 7:1（原則 3）', () {
+    final colors = theme.extension<GameTableColors>()!;
+    expect(contrast(colors.onCurrentTurn, colors.currentTurn), greaterThanOrEqualTo(7));
+    expect(contrast(colors.onNextTurn, colors.nextTurn), greaterThanOrEqualTo(7));
+  });
 }

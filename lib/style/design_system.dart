@@ -20,6 +20,10 @@ abstract final class DesignSystem {
   static const tablePrimary = Color(0xffb0c6ff);
   static const tableOnPrimary = Color(0xff152e60);
   static const tableOnSurface = Color(0xffe2e2e9);
+  // Whose turn it is, on the table and its seats. The next player reuses the
+  // table's button colors.
+  static const currentTurn = Color(0xffffd740);
+  static const onCurrentTurn = Color(0xff000000);
 
   // Text styles.
   static const display = TextStyle(fontFamily: 'Permanent Marker', fontSize: 48);

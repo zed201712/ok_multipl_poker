@@ -7,6 +7,7 @@
 - `lib/play_session/big_two_board_widget.dart` — 配對介面、對局版面、按鈕啟用條件、結算面板、慶祝效果
 - `lib/play_session/big_two_board_card_area.dart` — 桌面中央：上一手牌、出牌動畫與棄牌堆
 - `lib/play_session/opponent_seat.dart` — 對手座位：頭像、名稱、剩餘張數、輪到誰
+- `lib/play_session/turn_label.dart` — 自己頭像下的輪次標籤：「輪到你了」、Poker 99 的「下個出牌」（Poker 99 共用）
 - `lib/widgets/game_table.dart` — 實心牌桌（共用）
 - `lib/play_session/selectable_player_hand_widget.dart` — 按鈕列 + 重疊排列、可點選的手牌（Poker 99 共用）
 - `lib/game_internals/card_player.dart` — 本機玩家手牌與已選牌的 `ChangeNotifier`（Poker 99 共用）
@@ -65,8 +66,9 @@
 - 對手依座位順序取自己之後的玩家（含線上補位的虛擬玩家，顯示名稱為 `virtual_player1` 等）。
 - 3 位對手時：自己的上家（第 3 位）坐左、對家（第 2 位）坐上、下家（第 1 位）坐右。不足 3 位時，第 1 位坐上、第 2 位坐左。
 - 每個座位有頭像、名稱、牌背圖示 + 剩餘張數；左右座位由上到下排，上方座位頭像在左、文字在右。看不到對手的牌。
-- 輪到該對手：頭像外加一圈琥珀色外框，座位文字的最上方顯示 `game.playing_now`（「出牌中」；左右座位在頭像上方，上方座位在名稱上方），名稱變琥珀色。不只靠顏色（[UI設計原則.md](../UI設計原則.md) 原則 3）。
-- 本輪已 pass：背景變淡、名稱與數字變灰（優先於輪到的顏色；外框與「出牌中」照常依輪到與否顯示）。
+- 座位是實心牌桌色（`GameTableColors.table`）底、`onTable` 字與圖示，見 [design-system.md](design-system.md#牌桌)。
+- 座位文字的最上方一行（左右座位在頭像上方，上方座位在名稱上方）：輪到該對手時顯示 `game.playing_now`（「出牌中」，`currentTurn` 色）；否則本輪已 pass 時顯示 `pass`（「跳過」，`onTable` 色）；都不是就不顯示。
+- 輪到該對手：頭像外加一圈 `currentTurn` 外框，名稱變 `currentTurn` 色。已 pass 又輪到他時照樣如此。不只靠顏色（[UI設計原則.md](../UI設計原則.md) 原則 3）。
 
 ### 桌面出牌區（`BigTwoBoardCardArea`）
 - 中央：`lastPlayedHand` 不為空時顯示這手牌（預設尺寸，一張張並排），下方一行文字「牌型 · 出牌的人」（牌型取自 `lockedHandType`，為空時只顯示出牌的人；出牌的人取自 `lastPlayedById` 的名稱）。新一輪開始 `lastPlayedHand` 清空，這區消失。
@@ -82,7 +84,7 @@
 - 欄位定義見 [big-two-rules.md](big-two-rules.md)。
 
 ### 自己的區域
-- 左下角（牌桌外，距左邊與下緣 8）由上到下：自己的頭像（使用設定中的 `playerAvatarNumber`，不是對局狀態裡的）、「輪到你了」標籤（輪到自己時琥珀底黑字，否則透明但仍佔位）。
+- 左下角（牌桌外，距左邊與下緣 8）由上到下：自己的頭像（使用設定中的 `playerAvatarNumber`，不是對局狀態裡的）、「輪到你了」標籤（輪到自己時 `currentTurn` 底、`onCurrentTurn` 字，否則透明但仍佔位）。
 - 按鈕列：牌型按鈕 ×6、Pass、取消、出牌排成一列。
 - 手牌：每次狀態更新時依大老二大小排序後重疊顯示（見共用元件 `SelectablePlayerHandWidget`）；點一張切換選取，選取的牌上移 20。
 
@@ -122,9 +124,9 @@
 - `CardContainer(title, position, child)`：有 `title` 時在指定方位顯示圓角標籤。
 
 ## 已知問題
-- 除錯面板 `_debugWidgets` 沒有被放進畫面，測試模式的除錯文字與 get/set 狀態功能看不到。`lib/play_session/big_two_board_widget.dart:514`
-- 結算面板的重開人數分母用 `participants.length`，含虛擬玩家（2 人局顯示 x / 3，但 2 人同意就會重開）。`lib/play_session/big_two_board_widget.dart:376`
-- 結算面板的結束按鈕文字與配對介面的離開按鈕同為 `leave`，但行為是 `endRoom()`。`lib/play_session/big_two_board_widget.dart:498`
+- 除錯面板 `_debugWidgets` 沒有被放進畫面，測試模式的除錯文字與 get/set 狀態功能看不到。`lib/play_session/big_two_board_widget.dart:498`
+- 結算面板的重開人數分母用 `participants.length`，含虛擬玩家（2 人局顯示 x / 3，但 2 人同意就會重開）。`lib/play_session/big_two_board_widget.dart:360`
+- 結算面板的結束按鈕文字與配對介面的離開按鈕同為 `leave`，但行為是 `endRoom()`。`lib/play_session/big_two_board_widget.dart:482`
 - 換手牌（`replaceWith`）不清空 `selectedCards`；重開後舊的選牌可能殘留。`lib/game_internals/card_player.dart:47`
 - `CardPlayer.maxCards`（預設 13）沒有任何地方使用；大老二 3 人局依規則手牌可達 18 張。`lib/game_internals/card_player.dart:23`
 - `PlaySessionScreen._playerWon` 沒有被呼叫，`WinGameScreen`（`/play/won`）沒有流程會進入。`lib/play_session/play_session_screen.dart:118`
