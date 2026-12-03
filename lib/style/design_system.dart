@@ -16,6 +16,10 @@ abstract final class DesignSystem {
   // The game table under the cards: the seed's hue, low saturation.
   static const table = Color(0xff24324a);
   static const onTable = Color(0xffffffff);
+  // Buttons on the table: the seed's dark scheme, since the table is dark.
+  static const tablePrimary = Color(0xffb0c6ff);
+  static const tableOnPrimary = Color(0xff152e60);
+  static const tableOnSurface = Color(0xffe2e2e9);
 
   // Text styles.
   static const display = TextStyle(fontFamily: 'Permanent Marker', fontSize: 48);

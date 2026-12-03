@@ -71,7 +71,7 @@
 | `start_game`, `game_action` | 遊戲控制器 | 這裡不處理，見 [回合制同步](turn-based-sync.md) |
 
 ### 離開房間（leaveRoom）
-畫面上的離開按鈕呼叫 `leaveRoom` 後立刻導回 `/`（`big_two_board_widget.dart:471-479`、`poker_99_board_widget.dart:503-511`）。
+畫面上的離開按鈕呼叫 `leaveRoom` 後立刻導回 `/`（`big_two_board_widget.dart:480-489`、`poker_99_board_widget.dart:518-527`）。
 
 遊戲控制器的 `leaveRoom` 先停止監聽這個房間（`setRoomId(null)`，`gameStateStream` 變 `null`），再做下面的處理；之後不會再收到這個房間的更新。停止監聽是同步的，所以畫面不等 `leaveRoom` 完成就銷毀控制器也不會出錯。
 
@@ -83,7 +83,7 @@
 - 失敗時由遊戲控制器顯示錯誤（見 [錯誤訊息](error-messages.md)）。
 
 ### 結束房間（endRoom）
-遊戲結束畫面上的按鈕呼叫 `endRoom` 後導回 `/`（`big_two_board_widget.dart:400`、`:482-490`；`poker_99_board_widget.dart:454`、`:514-522`）。`endRoom`（`firestore_room_state_controller.dart:272-288`）：
+遊戲結束畫面上的按鈕呼叫 `endRoom` 後導回 `/`（`big_two_board_widget.dart:388`、`:491-500`；`poker_99_board_widget.dart:469`、`:529-538`）。`endRoom`（`firestore_room_state_controller.dart:272-288`）：
 - 房間裡只有自己 → 直接刪除房間。
 - 還有其他人 → 送 `end_room` 請求，房主收到後刪除整個房間。任何參與者都能觸發，不檢查身分。
 - 刪除房間只刪房間文件，不刪 `requests`、`responses` 子集合。

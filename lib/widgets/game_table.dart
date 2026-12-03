@@ -20,3 +20,16 @@ class GameTable extends StatelessWidget {
     );
   }
 }
+
+/// Gives the buttons in [child] the colors for sitting on the dark table.
+/// See docs/specs/design-system.md「牌桌」.
+class GameTableTheme extends StatelessWidget {
+  final Widget child;
+
+  const GameTableTheme({required this.child, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(data: buildTableTheme(Theme.of(context)), child: child);
+  }
+}

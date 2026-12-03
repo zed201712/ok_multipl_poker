@@ -79,7 +79,10 @@ class _BigTwoBoardCardAreaState extends State<BigTwoBoardCardArea> {
           ),
 
         if (_shownHand!.isNotEmpty)
-          Column(
+          // Font line heights vary by device; shrink rather than overflow.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TweenAnimationBuilder<double>(
@@ -101,6 +104,7 @@ class _BigTwoBoardCardAreaState extends State<BigTwoBoardCardArea> {
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: onTable),
               ),
             ],
+            ),
           ),
 
         if (bigTwoState.uselessCards.isNotEmpty)

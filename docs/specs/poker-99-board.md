@@ -16,7 +16,7 @@
 - 棋盤下方靠右有設定圖示，點擊 push `/settings`（`poker_99_play_session_screen.dart:60-71`）；設定見 [settings.md](settings.md)。
 
 ### 開局前（配對）
-狀態為 null 或 `matching` 時顯示配對畫面，依本地狀態切換（`poker_99_board_widget.dart:146-160, 460-497`）：
+狀態為 null 或 `matching` 時顯示配對畫面，依本地狀態切換（`poker_99_board_widget.dart:146-160, 475-512`）：
 
 | 本地狀態 | 顯示 | 操作 |
 |---|---|---|
@@ -24,24 +24,24 @@
 | waiting | 「配對中… 玩家: N」＋轉圈 | 無；收到第一筆房間狀態後轉為 inRoom |
 | inRoom | 「配對中… 玩家: N」 | 「開始」→ `startGame()`；「離開」 |
 
-- 「離開」：`leaveRoom()` 並回到 `/`（`poker_99_board_widget.dart:503-512`）。
+- 「離開」：`leaveRoom()` 並回到 `/`（`poker_99_board_widget.dart:518-527`）。
 - 只有自己一人按「開始」時會改開電腦對戰，見 [bot-mode.md](bot-mode.md)；房間行為見 [room.md](room.md)。
 
 ### 對局中佈局
-畫面以 896×414 設計尺寸等比縮放（`poker_99_board_widget.dart:35`）。背景插圖上鋪一張牌桌（`GameTable`，位置與大老二相同：左 104、上 64、寬 688、高 344），內容分三列：對手列高 64（到牌桌上緣），其餘高度由中央列與自己列依 10 : 17 分：
+畫面以 896×414 設計尺寸等比縮放（`poker_99_board_widget.dart:35`）。背景插圖上鋪一張牌桌（`GameTable`，位置與大老二相同：左 104、上 64、寬 688、高 344），內容分三列：對手列高 64（到牌桌上緣）；自己列高 224，內容在牌桌內（距牌桌左右與下緣各 16，即左右 120、距畫面下緣 22）；中央列佔其餘高度：
 
-1. **對手列**：依座位順序從自己的下一位開始排列其他玩家（不隨反轉改變排列）。每位顯示頭像、名稱、手牌張數（`poker_99_board_widget.dart:526-597`）。
+1. **對手列**：依座位順序從自己的下一位開始排列其他玩家（不隨反轉改變排列）。每位顯示頭像、名稱、手牌張數（`poker_99_board_widget.dart:541-611`）。
    - 名稱顏色：目前出牌者 = 琥珀色；下一位出牌者（`nextPlayerId()`）= 淺藍；其他 = 白色。
-2. **中央列**：左邊是最後出的牌（`lastPlayedHand`，尚未有人出牌時為空），右邊是「目前分數」與大字的 `currentScore`；分數 > 90 時數字變紅（`poker_99_board_widget.dart:203-224`）。
-3. **自己列**：功能按鈕與手牌，貼齊下緣。自己的頭像（取自設定的頭像編號）與輪次標籤在左下角牌桌外（距左邊與下緣 8），由上到下排（`poker_99_board_widget.dart:240-280`）。
+2. **中央列**：左邊是最後出的牌（`lastPlayedHand`，尚未有人出牌時為空），右邊是「目前分數」與大字的 `currentScore`；分數 > 90 時數字變紅（`poker_99_board_widget.dart:202-234`）。
+3. **自己列**：功能按鈕與手牌，由下往上排，用牌桌上的按鈕配色（`GameTableTheme`）。自己的頭像（取自設定的頭像編號）與輪次標籤在左下角牌桌外（距左邊與下緣 8），由上到下排（`poker_99_board_widget.dart:236-265, 269-297`）。
    - 輪到自己：琥珀底黑字「輪到你」。
    - 自己是下一位：淺藍字「下個出牌」。
    - 其他情況：標籤不可見（佔位維持高度）。
 
 ### 選牌與出牌
-- 手牌只能單選：選到第二張時自動只保留最後選的那張（`poker_99_board_widget.dart:268-272`）。
-- 不是自己的回合或沒選牌時，按鈕區只放 32 高的空白佔位，避免手牌跳動（`poker_99_board_widget.dart:312-314`）。
-- 輪到自己且選了牌時，依選中的牌顯示按鈕（`poker_99_board_widget.dart:360-398`）：
+- 手牌只能單選：選到第二張時自動只保留最後選的那張（`poker_99_board_widget.dart:248-252`）。
+- 不是自己的回合或沒選牌時，按鈕區只放 32 高的空白佔位，避免手牌跳動（`poker_99_board_widget.dart:327-329`）。
+- 輪到自己且選了牌時，依選中的牌顯示按鈕（`poker_99_board_widget.dart:375-413`）：
 
 | 選中的牌 | 按鈕 |
 |---|---|
@@ -56,13 +56,13 @@
 | 其他 A | `+1` |
 | 其他牌 | `+面值` |
 
-- 按鈕會預先算出結果分數，超過 99 時按鈕停用（`poker_99_board_widget.dart:319-330`）。
-- 按下按鈕：送出 `Poker99PlayPayload`（該牌、action、value、targetPlayerId）並清空選取（`poker_99_board_widget.dart:336-344`）。不合法的出牌由規則端忽略，畫面不提示。
+- 按鈕會預先算出結果分數，超過 99 時按鈕停用（`poker_99_board_widget.dart:334-346`）。
+- 按下按鈕：送出 `Poker99PlayPayload`（該牌、action、value、targetPlayerId）並清空選取（`poker_99_board_widget.dart:351-359`）。不合法的出牌由規則端忽略，畫面不提示。
 - 按鈕多時可橫向捲動。
 
 ### 結算
-- 狀態由 playing 變為 finished 時：0.5 秒後顯示彩帶並播放 `congrats` 音效，2 秒後收起（`poker_99_board_widget.dart:99-101, 408-425`）。
-- finished 時右下浮出半透明面板（`poker_99_board_widget.dart:301-303, 431-458`）：
+- 狀態由 playing 變為 finished 時：0.5 秒後顯示彩帶並播放 `congrats` 音效，2 秒後收起（`poker_99_board_widget.dart:99-101, 423-440`）。
+- finished 時右下浮出半透明面板（`poker_99_board_widget.dart:316-318, 446-473`）：
   - 「贏家: {winner}\n重新開始: {已請求人數} / {總人數}」。
   - 「重新開始」→ `restart()`；所有人都請求後重新發牌（見 [poker-99-rules.md](poker-99-rules.md)）。
   - 「離開」→ `endRoom()` 並回到 `/`。
@@ -70,7 +70,7 @@
 ## 已知問題
 - 慶祝彩帶與音效對所有人播放，包含輸家（`lib/play_session/poker_99_board_widget.dart:99-101`）。
 - 測試模式下把錯誤訊息寫進 `_debugTextController`，但這個控制器沒有顯示在畫面上，且 delegate 從不發出錯誤（`lib/play_session/poker_99_board_widget.dart:70-75`）。
-- 結算面板先用 `getParticipantByID(winner)` 找名稱，但 `winner` 存的是名稱字串，永遠找不到，實際靠 fallback 顯示原字串（`lib/play_session/poker_99_board_widget.dart:440`）。
-- 結算面板與配對畫面的兩個「離開」按鈕文字相同，但一個呼叫 `endRoom()`、一個呼叫 `leaveRoom()`（`lib/play_session/poker_99_board_widget.dart:503-523`）。
+- 結算面板先用 `getParticipantByID(winner)` 找名稱，但 `winner` 存的是名稱字串，永遠找不到，實際靠 fallback 顯示原字串（`lib/play_session/poker_99_board_widget.dart:455`）。
+- 結算面板與配對畫面的兩個「離開」按鈕文字相同，但一個呼叫 `endRoom()`、一個呼叫 `leaveRoom()`（`lib/play_session/poker_99_board_widget.dart:518-538`）。
 - `Poker99PlaySessionScreen._playerWon` 與 `_duringCelebration` 從未被觸發，外框的彩帶永遠不顯示（`lib/play_session/poker_99_play_session_screen.dart:100-119`）。
-- 單選是在 build 中用 `Future.microtask` 修正選取，會先以多選狀態渲染一幀（`lib/play_session/poker_99_board_widget.dart:269-272`）。
+- 單選是在 build 中用 `Future.microtask` 修正選取，會先以多選狀態渲染一幀（`lib/play_session/poker_99_board_widget.dart:248-252`）。

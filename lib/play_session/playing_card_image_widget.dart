@@ -59,16 +59,15 @@ class PlayingCardImageWidget extends StatelessWidget {
           borderRadius: const BorderRadius.all(Radius.circular(8)),
         ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(1, 0, 0, 0),
-              child: Text(
-                '$card',
-                textAlign: TextAlign.center,
-              ),
+              padding: const EdgeInsets.fromLTRB(4, 0, 0, 0),
+              child: Text('$card'),
             ),
             Expanded(
               child: Image(
+                width: cardWidth,
                 image: image,
                 fit: BoxFit.contain,
               ),

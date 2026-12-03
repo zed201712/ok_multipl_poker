@@ -1,4 +1,4 @@
-// 依據 docs/specs/poker-99-board.md「對局中佈局」第 3 點：自己列的功能按鈕與手牌貼齊下緣。
+// 依據 docs/specs/poker-99-board.md「對局中佈局」：自己列的手牌由下往上排，距畫面下緣 22（牌桌下緣再留 16）。
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -23,7 +23,7 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('自己的手牌貼齊畫面下緣', (tester) async {
+  testWidgets('自己的手牌由下往上排，距畫面下緣 22', (tester) async {
     tester.view.physicalSize = Poker99BoardWidget.designSize;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -57,7 +57,7 @@ void main() {
 
     final cardBottom = tester.getRect(cards.last).bottom;
     final boardBottom = tester.getRect(find.byType(Poker99BoardWidget)).bottom;
-    expect(boardBottom - cardBottom, lessThanOrEqualTo(8));
+    expect(boardBottom - cardBottom, closeTo(22, 0.5));
 
     // 卸下牌局停止 AI，再讓 SettingsController 與 AI 排的計時器跑完
     await tester.pumpWidget(const SizedBox());

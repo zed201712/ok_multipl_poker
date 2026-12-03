@@ -57,8 +57,8 @@
 | 牌桌 | 左 104、上 64、寬 688、高 344 |
 | 上方對手 | 上緣置中，高 60（橫向：頭像在左、文字在右） |
 | 左、右對手 | 距左右邊 8、上 120、寬 88（直向：由上到下） |
-| 桌面出牌區 | 牌桌內上方，寬 688、高 136（上 72） |
-| 按鈕列＋手牌 | 貼齊下緣（距下緣 6）往上排；手牌區寬 704，置中 |
+| 桌面出牌區 | 牌桌內上方，寬 688、高 120（上 72） |
+| 按鈕列＋手牌 | 在牌桌內，距牌桌左右與下緣各 16（左 120、寬 656、距畫面下緣 22），由下往上排；用牌桌上的按鈕配色（`GameTableTheme`） |
 | 自己的頭像與「輪到你了」 | 距左邊與下緣 8 |
 
 ### 對手座位（`OpponentSeat`）
@@ -108,23 +108,23 @@
 - 設定開啟測試模式時，每次 `processAction` 會把座位、鎖定牌型、上一手、pass 狀態組成除錯文字送進 `ErrorMessageService`（見 [error-messages.md](error-messages.md)），寫入畫面內部的文字控制器。
 
 ### 共用元件
-- `PlayingCardImageWidget(card, image, {player, width, height})`：白底圓角（8）卡片，上方一行 `card.toString()`（例如 `♠10`，紅色花色用 `redPen`、黑色用 `ink`），下方為主題牌圖（`contain`）。尺寸常數：預設 57.1×88.9、small 寬 40、medium 寬 45、large 寬 80（高度依比例）。傳入 `player` 時可拖曳並播放拖曳音效；大老二畫面不傳。
+- `PlayingCardImageWidget(card, image, {player, width, height})`：白底圓角（8）卡片，左上角一行 `card.toString()`（例如 `♠10`，紅色花色用 `redPen`、黑色用 `ink`），下方為主題牌圖（`contain`）。尺寸常數：預設 57.1×88.9、small 寬 40、medium 寬 45、large 寬 80（高度依比例）。傳入 `player` 時可拖曳並播放拖曳音效；大老二畫面不傳。
 - `ShowOnlyCardAreaWidget(cards)`：小尺寸牌圖置中 Wrap。`ShowOnlyCardAreaList(cards)`：小尺寸牌圖的 Grid，可捲動。
 - `SelectablePlayerHandWidget(buttonWidgets)`：上方一列外部傳入的按鈕（太寬時縮小），下方 8 處開始重疊排列 `CardPlayer.hand`，點擊呼叫 `toggleCardSelection`，選取的牌上移 20。
   - 牌的尺寸 80×124.6（`PlayingCardImageWidget.large`）。
   - 每張露出的寬 = （可用寬 − 牌寬）÷（張數 − 1），上限「牌寬 + 4」（張數少時不重疊），下限 48（點擊範圍，[UI設計原則.md](../UI設計原則.md) 原則 3）；張數多到下限也放不下時，超出可用寬，置中。
 - `GameTable(child)`：圓角 40 的實心牌桌，顏色取自 theme 的 `GameTableColors.table`（見 [design-system.md](design-system.md)）。
+- `GameTableTheme(child)`：讓 child 裡的按鈕用牌桌上的配色（見 [design-system.md](design-system.md)「牌桌」）。牌桌上有按鈕的區塊都包在裡面。
 - `CardPlayer`：`hand`、`selectedCards`；`replaceWith`（換整手牌）、`toggleCardSelection`、`setCardSelection`，每次變更都通知監聽者。
 - `PlayerAvatarWidget(avatarNumber, size = 40)`：白框圓形頭像，圖片取自 `settings.avatarList[avatarNumber]`（見 [settings.md](settings.md)）。
 - `BackgroundImageWidget(imagePath, child)`：圖片 cover 鋪滿 + 30% 黑色遮罩 + child。
 - `CardContainer(title, position, child)`：有 `title` 時在指定方位顯示圓角標籤。
 
 ## 已知問題
-- 除錯面板 `_debugWidgets` 沒有被放進畫面，測試模式的除錯文字與 get/set 狀態功能看不到。`lib/play_session/big_two_board_widget.dart:505`
-- 結算面板的重開人數分母用 `participants.length`，含虛擬玩家（2 人局顯示 x / 3，但 2 人同意就會重開）。`lib/play_session/big_two_board_widget.dart:388`
-- 結算面板的結束按鈕文字與配對介面的離開按鈕同為 `leave`，但行為是 `endRoom()`。`lib/play_session/big_two_board_widget.dart:489`
+- 除錯面板 `_debugWidgets` 沒有被放進畫面，測試模式的除錯文字與 get/set 狀態功能看不到。`lib/play_session/big_two_board_widget.dart:514`
+- 結算面板的重開人數分母用 `participants.length`，含虛擬玩家（2 人局顯示 x / 3，但 2 人同意就會重開）。`lib/play_session/big_two_board_widget.dart:376`
+- 結算面板的結束按鈕文字與配對介面的離開按鈕同為 `leave`，但行為是 `endRoom()`。`lib/play_session/big_two_board_widget.dart:498`
 - 換手牌（`replaceWith`）不清空 `selectedCards`；重開後舊的選牌可能殘留。`lib/game_internals/card_player.dart:47`
 - `CardPlayer.maxCards`（預設 13）沒有任何地方檢查，大老二手牌可達 18 張。`lib/game_internals/card_player.dart:23`
-- 桌面原本要顯示 `deckCards` 的區塊被寫死為空清單，永遠不顯示。`lib/play_session/big_two_board_card_area.dart:32`
 - `PlaySessionScreen._playerWon` 沒有被呼叫，`WinGameScreen`（`/play/won`）沒有流程會進入。`lib/play_session/play_session_screen.dart:118`
 - `PlayerAvatarWidget` 不檢查索引範圍，`avatarNumber` 超出 `avatarList` 會拋例外。`lib/widgets/player_avatar_widget.dart:19`

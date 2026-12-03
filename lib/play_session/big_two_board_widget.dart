@@ -223,7 +223,7 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
                               ),
 
                               Positioned(
-                                left: 104, top: 72, width: 688, height: 136,
+                                left: 104, top: 72, width: 688, height: 120,
                                 child: BigTwoBoardCardArea(
                                   flyFrom: (playerId) => _flyFrom(playerId, otherPlayers),
                                 ),
@@ -262,17 +262,19 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
                                 ),
                               ),
 
-                              // 按鈕列 + 手牌
+                              // 按鈕列 + 手牌：在牌桌內，距牌桌左右與下緣各 16
                               Positioned(
-                                left: 96, bottom: 6, width: 704,
-                                child: ChangeNotifierProvider.value(
-                                  value: _player,
-                                  child: SelectablePlayerHandWidget(
-                                    buttonWidgets: [
-                                      ...handTypeButtons,
-                                      const SizedBox(width: 24),
-                                      _functionButtons(bigTwoState),
-                                    ],
+                                left: 120, bottom: 22, width: 656,
+                                child: GameTableTheme(
+                                  child: ChangeNotifierProvider.value(
+                                    value: _player,
+                                    child: SelectablePlayerHandWidget(
+                                      buttonWidgets: [
+                                        ...handTypeButtons,
+                                        const SizedBox(width: 24),
+                                        _functionButtons(bigTwoState),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),

@@ -40,6 +40,22 @@ ThemeData buildAppTheme(Palette palette) {
   );
 }
 
+/// The theme for buttons on the dark game table: the seed's dark scheme, so
+/// enabled and disabled buttons stand out from the table. Text styles stay
+/// those of [base].
+ThemeData buildTableTheme(ThemeData base) {
+  return base.copyWith(
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: DesignSystem.seed,
+      brightness: Brightness.dark,
+    ).copyWith(
+      primary: DesignSystem.tablePrimary,
+      onPrimary: DesignSystem.tableOnPrimary,
+      onSurface: DesignSystem.tableOnSurface,
+    ),
+  );
+}
+
 /// Colors for the game table, which has no [ColorScheme] role.
 class GameTableColors extends ThemeExtension<GameTableColors> {
   final Color table;

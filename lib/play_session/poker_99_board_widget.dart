@@ -201,7 +201,6 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
 
                               // 第二列: 中央牌區 (顯示分數)
                               Expanded(
-                                flex: 10,
                                 child: Center(
                                   child: Row(
                                     children: [
@@ -234,10 +233,13 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
                                 ),
                               ),
 
-                              // 第三列: 玩家手牌與操作
-                              Expanded(
-                                flex: 17,
-                                child: Column(
+                              // 第三列: 玩家手牌與操作，在牌桌內（距牌桌左右與下緣各 16）
+                              SizedBox(
+                                height: 224,
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(120, 0, 120, 22),
+                                  child: GameTableTheme(
+                                    child: Column(
                                   mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
                                     // 單選邏輯與動態按鈕
@@ -257,6 +259,8 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
                                       },
                                     ),
                                   ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
