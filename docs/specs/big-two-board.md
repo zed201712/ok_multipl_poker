@@ -112,7 +112,8 @@
 - `ShowOnlyCardAreaWidget(cards)`：小尺寸牌圖置中 Wrap。`ShowOnlyCardAreaList(cards)`：小尺寸牌圖的 Grid，可捲動。
 - `SelectablePlayerHandWidget(buttonWidgets)`：上方一列外部傳入的按鈕（太寬時縮小），下方 8 處開始重疊排列 `CardPlayer.hand`，點擊呼叫 `toggleCardSelection`，選取的牌上移 20。
   - 牌的尺寸 80×124.6（`PlayingCardImageWidget.large`）。
-  - 每張露出的寬 = （可用寬 − 牌寬）÷（張數 − 1），上限「牌寬 + 4」（張數少時不重疊），下限 48（點擊範圍，[UI設計原則.md](../UI設計原則.md) 原則 3）；張數多到下限也放不下時，超出可用寬，置中。
+  - 每張露出的寬 = （可用寬 − 牌寬）÷（張數 − 1），上限「牌寬 + 4」（張數少時不重疊）；整手牌一律放進可用寬、置中，不超出牌桌。
+  - 露出的寬沒有下限，只要求不蓋住左上角的花色與點數：最寬的「♣10」連左側留白約 31。手牌最多 18 張（3 人局的起始玩家，見 [big-two-rules.md](big-two-rules.md)「發牌」），在 656 寬裡每張露出約 33.9。超過 13 張時露出的寬低於 48，點擊範圍小於 [UI設計原則.md](../UI設計原則.md) 原則 3 的 48，這是為了讓手牌全部留在牌桌內、一眼看到全部手牌而接受的取捨。
 - `GameTable(child)`：圓角 40 的實心牌桌，顏色取自 theme 的 `GameTableColors.table`（見 [design-system.md](design-system.md)）。
 - `GameTableTheme(child)`：讓 child 裡的按鈕用牌桌上的配色（見 [design-system.md](design-system.md)「牌桌」）。牌桌上有按鈕的區塊都包在裡面。
 - `CardPlayer`：`hand`、`selectedCards`；`replaceWith`（換整手牌）、`toggleCardSelection`、`setCardSelection`，每次變更都通知監聽者。
@@ -125,6 +126,6 @@
 - 結算面板的重開人數分母用 `participants.length`，含虛擬玩家（2 人局顯示 x / 3，但 2 人同意就會重開）。`lib/play_session/big_two_board_widget.dart:376`
 - 結算面板的結束按鈕文字與配對介面的離開按鈕同為 `leave`，但行為是 `endRoom()`。`lib/play_session/big_two_board_widget.dart:498`
 - 換手牌（`replaceWith`）不清空 `selectedCards`；重開後舊的選牌可能殘留。`lib/game_internals/card_player.dart:47`
-- `CardPlayer.maxCards`（預設 13）沒有任何地方檢查，大老二手牌可達 18 張。`lib/game_internals/card_player.dart:23`
+- `CardPlayer.maxCards`（預設 13）沒有任何地方使用；大老二 3 人局依規則手牌可達 18 張。`lib/game_internals/card_player.dart:23`
 - `PlaySessionScreen._playerWon` 沒有被呼叫，`WinGameScreen`（`/play/won`）沒有流程會進入。`lib/play_session/play_session_screen.dart:118`
 - `PlayerAvatarWidget` 不檢查索引範圍，`avatarNumber` 超出 `avatarList` 會拋例外。`lib/widgets/player_avatar_widget.dart:19`

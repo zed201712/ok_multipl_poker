@@ -12,8 +12,8 @@ import 'table_test_harness.dart';
 void main() {
   const codes = ['D3', 'S3', 'C5', 'H5', 'D9', 'H9', 'H10', 'C12', 'D12', 'S13', 'D2', 'H2', 'S2'];
 
-  Future<CardPlayer> pumpHand(WidgetTester tester, {double width = 704}) async {
-    final player = CardPlayer(initialHand: codes.map(PlayingCard.fromString).toList());
+  Future<CardPlayer> pumpHand(WidgetTester tester, {double width = 704, List<String> hand = codes}) async {
+    final player = CardPlayer(initialHand: hand.map(PlayingCard.fromString).toList());
     await pumpTable(tester, 
       Center(
         child: SizedBox(
@@ -42,6 +42,14 @@ void main() {
     for (var i = 1; i < codes.length; i++) {
       expect(cardRect(tester, i).left - cardRect(tester, i - 1).left, closeTo(52, 0.01));
     }
+  });
+
+  testWidgets('18 張（3 人局起始玩家）在 656 寬裡：整手牌不超出可用寬', (tester) async {
+    const eighteen = [...codes, 'C3', 'H3', 'C4', 'D4', 'H4'];
+    await pumpHand(tester, width: 656, hand: eighteen);
+    final area = tester.getRect(find.byType(SelectablePlayerHandWidget));
+    expect(cardRect(tester, 0).left, greaterThanOrEqualTo(area.left - 0.01));
+    expect(cardRect(tester, eighteen.length - 1).right, lessThanOrEqualTo(area.right + 0.01));
   });
 
   testWidgets('選取的牌上移 20', (tester) async {

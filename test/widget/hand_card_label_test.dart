@@ -8,7 +8,7 @@ import 'package:provider/provider.dart';
 
 import 'table_test_harness.dart';
 
-/// 牌面文字在左上角，手牌重疊到下限 48 時也不被下一張蓋住
+/// 牌面文字在左上角，手牌重疊時也不被下一張蓋住
 /// （docs/specs/big-two-board.md「共用元件」PlayingCardImageWidget、SelectablePlayerHandWidget）。
 void main() {
   testWidgets('13 張擠在 656 寬（每張露出 48）時，每張牌的文字都完整露出', (tester) async {

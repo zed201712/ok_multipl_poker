@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:ok_multipl_poker/game_internals/card_player.dart';
 import 'package:ok_multipl_poker/play_session/playing_card_image_widget.dart';
@@ -6,7 +8,8 @@ import 'package:provider/provider.dart';
 import '../settings/settings.dart';
 
 /// How far apart the hand's cards are: they overlap to fit [availableWidth],
-/// never closer than a 48 tap target, never wider than not overlapping.
+/// never wider than not overlapping. Up to 18 cards still leave each card's
+/// top-left label uncovered.
 /// See docs/specs/big-two-board.md「共用元件」.
 double handCardStep({
   required int count,
@@ -15,7 +18,7 @@ double handCardStep({
 }) {
   final widest = cardWidth + 4;
   if (count < 2) return widest;
-  return ((availableWidth - cardWidth) / (count - 1)).clamp(48.0, widest);
+  return min((availableWidth - cardWidth) / (count - 1), widest);
 }
 
 /// A widget that displays a player's hand and allows for card selection.
@@ -58,17 +61,15 @@ class SelectablePlayerHandWidget extends StatelessWidget {
                 final count = player.hand.length;
                 final step = handCardStep(count: count, availableWidth: constraints.maxWidth);
                 final handWidth = count == 0 ? 0.0 : PlayingCardImageWidget.largeWidth + step * (count - 1);
-                final boxWidth = handWidth.clamp(0.0, constraints.maxWidth);
-                final start = (boxWidth - handWidth) / 2;
                 return SizedBox(
-                  width: boxWidth,
+                  width: handWidth,
                   height: PlayingCardImageWidget.largeHeight + _selectedLift,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
                       for (final (i, card) in player.hand.indexed)
                         Positioned(
-                          left: start + step * i,
+                          left: step * i,
                           top: player.selectedCards.contains(card) ? 0 : _selectedLift,
                           child: GestureDetector(
                             onTap: () {
