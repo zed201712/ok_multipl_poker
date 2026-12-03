@@ -32,12 +32,11 @@
   "lets_play": "開始玩吧!",
   "bigtwo": "大老二",
   "game": {
-    "last_played": "上一次出牌 ({})",
-    "last_played_simple": "上一次出牌",
     "discard_pile": "棄牌堆",
     "matching_status": "配對中...\n玩家: {}",
     "restart": "重新開始",
-    "winner_status": "贏家: {}\n重新開始: {} / {}"
+    "winner_status": "贏家: {}\n重新開始: {} / {}",
+    "playing_now": "出牌中"
   },
   "common": {
     "close": "關閉"

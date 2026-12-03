@@ -24,6 +24,8 @@ ThemeData buildAppTheme(Palette palette) {
       bodySmall: DesignSystem.caption,
     ),
     useMaterial3: true,
+  ).copyWith(
+    extensions: const [GameTableColors(table: DesignSystem.table, onTable: DesignSystem.onTable)],
   );
   // Buttons not yet moved to MyButton (see "尚未套用" in
   // docs/specs/design-system.md) keep their previous 14 / w500 label.
@@ -36,4 +38,24 @@ ThemeData buildAppTheme(Palette palette) {
       style: TextButton.styleFrom(textStyle: legacyLabel),
     ),
   );
+}
+
+/// Colors for the game table, which has no [ColorScheme] role.
+class GameTableColors extends ThemeExtension<GameTableColors> {
+  final Color table;
+  final Color onTable;
+
+  const GameTableColors({required this.table, required this.onTable});
+
+  @override
+  GameTableColors copyWith({Color? table, Color? onTable}) =>
+      GameTableColors(table: table ?? this.table, onTable: onTable ?? this.onTable);
+
+  @override
+  GameTableColors lerp(GameTableColors? other, double t) => other == null
+      ? this
+      : GameTableColors(
+          table: Color.lerp(table, other.table, t)!,
+          onTable: Color.lerp(onTable, other.onTable, t)!,
+        );
 }

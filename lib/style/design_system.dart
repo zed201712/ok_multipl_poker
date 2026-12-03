@@ -13,6 +13,9 @@ abstract final class DesignSystem {
   static const onPrimary = Color(0xffffffff);
   static const primaryContainer = Color(0xffd9e2ff);
   static const onPrimaryContainer = Color(0xff001945);
+  // The game table under the cards: the seed's hue, low saturation.
+  static const table = Color(0xff24324a);
+  static const onTable = Color(0xffffffff);
 
   // Text styles.
   static const display = TextStyle(fontFamily: 'Permanent Marker', fontSize: 48);

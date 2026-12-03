@@ -32,12 +32,11 @@
   "lets_play": "遊ぼう!",
   "bigtwo": "大富豪",
   "game": {
-    "last_played": "直前の手 ({})",
-    "last_played_simple": "直前の手",
     "discard_pile": "捨て札",
     "matching_status": "マッチング中...\nプレイヤー: {}",
     "restart": "リスタート",
-    "winner_status": "勝者: {}\nリスタート: {} / {}"
+    "winner_status": "勝者: {}\nリスタート: {} / {}",
+    "playing_now": "プレイ中"
   },
   "common": {
     "close": "閉じる"

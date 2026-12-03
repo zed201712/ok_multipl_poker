@@ -6,7 +6,8 @@
 
 ## 相關檔案
 - `lib/style/design_system.dart` — `DesignSystem`：決定的值（種子色、釘住的顏色、字級、間距）
-- `lib/style/app_theme.dart` — `buildAppTheme()`：把 `DesignSystem` 轉成 Flutter 的 `ThemeData`
+- `lib/style/app_theme.dart` — `buildAppTheme()`：把 `DesignSystem` 轉成 Flutter 的 `ThemeData`；`GameTableColors`：牌桌色的 ThemeExtension
+- `lib/widgets/game_table.dart` — 對局的實心牌桌
 - `lib/style/my_button.dart` — 主要按鈕與次要按鈕
 - `lib/style/palette.dart` — 各畫面背景色（沿用）
 - `lib/widgets/rounded_label.dart` — 標題標籤
@@ -34,6 +35,12 @@ DesignSystem ──► buildAppTheme() ──► MaterialApp(theme:) ──► T
 | 輸入框標籤、標題標籤文字 | `onSurface` |
 | 輸入框框線 | `onSurfaceVariant` |
 | 標題標籤底色 | `surfaceContainerHighest` |
+| 對局牌桌 | `GameTableColors.table` / `onTable`（ThemeExtension，不是 ColorScheme 的角色） |
+
+### 牌桌
+- 對局畫面在背景插圖上鋪一張實心、沒有紋理的牌桌，牌都放在牌桌上。背景插圖與牌面插圖是同一種畫風，牌直接放在插圖上會和背景混在一起（圖地關係），遮罩只能調暗、去不掉紋理（[NN/g — Text Over Images](https://www.nngroup.com/articles/text-over-images/)；[UI設計原則.md](../UI設計原則.md) 原則 5、6）。
+- 所有牌組主題共用同一個牌桌色。顏色帶種子色的色相（藍），彩度低（原則 2）。
+- 牌桌上的文字（出牌的人、棄牌堆）用 `onTable`，一般文字至少 7:1；白色牌面與牌桌的對比至少 3:1（非文字元件，原則 3）。
 
 ## 按鈕
 

@@ -12,6 +12,7 @@ import 'package:ok_multipl_poker/multiplayer/firestore_poker_99_controller.dart'
 import 'package:ok_multipl_poker/play_session/show_only_card_area_widget.dart';
 import 'package:ok_multipl_poker/widgets/card_container.dart';
 import 'package:ok_multipl_poker/widgets/player_avatar_widget.dart';
+import 'package:ok_multipl_poker/widgets/game_table.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ok_multipl_poker/entities/poker_99_state.dart';
@@ -175,11 +176,17 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
                         child: SizedBox(
                           width: Poker99BoardWidget.designSize.width,
                           height: Poker99BoardWidget.designSize.height,
-                          child: Column(
+                          child: Stack(
                             children: [
-                              // 第一列: 對手
-                              Expanded(
-                                flex: 2,
+                              const Positioned(
+                                left: 104, top: 64, width: 688, height: 344,
+                                child: GameTable(child: SizedBox.expand()),
+                              ),
+                              Column(
+                            children: [
+                              // 第一列: 對手（高度到牌桌上緣）
+                              SizedBox(
+                                height: 64,
                                 child: Center(
                                     child: Row(
                                       spacing: 30,
@@ -194,7 +201,7 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
 
                               // 第二列: 中央牌區 (顯示分數)
                               Expanded(
-                                flex: 12,
+                                flex: 10,
                                 child: Center(
                                   child: Row(
                                     children: [
@@ -229,38 +236,10 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
 
                               // 第三列: 玩家手牌與操作
                               Expanded(
-                                flex: 15,
+                                flex: 17,
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        PlayerAvatarWidget(
-                                          avatarNumber: settings.playerAvatarNumber.value,
-                                          size: 30,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 16, vertical: 2),
-                                          margin: const EdgeInsets.only(bottom: 8),
-                                          decoration: BoxDecoration(
-                                            color: isMyTurn ? Colors.amber : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(20),
-                                          ),
-                                          child: Text(
-                                            isMyTurn ? "your_turn".tr() : (isNextTurn ? 'poker_99.next_turn'.tr() : "your_turn".tr()),
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              color: isMyTurn ? Colors.black : (isNextTurn ? Colors.lightBlueAccent : Colors.transparent),
-                                              fontSize: 16,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-
                                     // 單選邏輯與動態按鈕
                                     Consumer<CardPlayer>(
                                       builder: (context, player, _) {
@@ -277,7 +256,40 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
                                         );
                                       },
                                     ),
-                                    const Expanded(child: SizedBox.shrink()),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                              // 自己：頭像與輪次標籤
+                              Positioned(
+                                left: 8, bottom: 8, width: 88,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    PlayerAvatarWidget(
+                                      avatarNumber: settings.playerAvatarNumber.value,
+                                      size: 40,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: isMyTurn ? Colors.amber : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(20),
+                                        ),
+                                        child: Text(
+                                          isMyTurn ? "your_turn".tr() : (isNextTurn ? 'poker_99.next_turn'.tr() : "your_turn".tr()),
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: isMyTurn ? Colors.black : (isNextTurn ? Colors.lightBlueAccent : Colors.transparent),
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),

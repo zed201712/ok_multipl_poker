@@ -21,6 +21,9 @@ class PlayingCardImageWidget extends StatelessWidget {
   static final mediumWidth = 45.0;
   static final mediumHeight = 45 * PlayingCardImageWidget.defaultHeight / PlayingCardImageWidget.defaultWidth;
 
+  static const largeWidth = 80.0;
+  static const largeHeight = 80 * PlayingCardImageWidget.defaultHeight / PlayingCardImageWidget.defaultWidth;
+
   final PlayingCard card;
   final ImageProvider image;
   final Player? player;

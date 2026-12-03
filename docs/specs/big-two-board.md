@@ -1,12 +1,14 @@
 # 大老二對局畫面
 
-路由 `/play` 的大老二畫面：配對前的等待介面、對局中的對手列、桌面出牌區、自己的手牌與操作按鈕，以及結束時的結算面板。本文件也描述 Poker 99 共用的牌圖、頭像、背景與標題框元件。
+路由 `/play` 的大老二畫面：配對前的等待介面、對局中的牌桌、圍坐的對手、桌面出牌區、自己的手牌與操作按鈕，以及結束時的結算面板。本文件也描述 Poker 99 共用的牌桌、手牌、牌圖、頭像、背景與標題框元件。
 
 ## 相關檔案
 - `lib/play_session/play_session_screen.dart` — `/play` 頁面外框：背景圖、設定按鈕、放入 `BigTwoBoardWidget`
 - `lib/play_session/big_two_board_widget.dart` — 配對介面、對局版面、按鈕啟用條件、結算面板、慶祝效果
-- `lib/play_session/big_two_board_card_area.dart` — 桌面中央：上一手牌與棄牌堆
-- `lib/play_session/selectable_player_hand_widget.dart` — 牌型按鈕列 + 可點選的手牌（Poker 99 共用）
+- `lib/play_session/big_two_board_card_area.dart` — 桌面中央：上一手牌、出牌動畫與棄牌堆
+- `lib/play_session/opponent_seat.dart` — 對手座位：頭像、名稱、剩餘張數、輪到誰
+- `lib/widgets/game_table.dart` — 實心牌桌（共用）
+- `lib/play_session/selectable_player_hand_widget.dart` — 按鈕列 + 重疊排列、可點選的手牌（Poker 99 共用）
 - `lib/game_internals/card_player.dart` — 本機玩家手牌與已選牌的 `ChangeNotifier`（Poker 99 共用）
 - `lib/play_session/playing_card_image_widget.dart` — 主題圖片牌面（共用）
 - `lib/play_session/show_only_card_area_widget.dart`、`show_only_card_area_list.dart` — 只顯示、不可互動的牌列（Wrap）與牌格（Grid）（共用）
@@ -35,35 +37,54 @@
 - 進入 playing 後本機狀態重設為 idle，供下次回到配對介面使用。
 
 ### 對局版面
-以設計解析度 896×414（橫向）繪製，再用 `FittedBox` 等比縮放到螢幕。由上到下：
+以設計解析度 896×414（橫向）繪製，再用 `FittedBox` 等比縮放到螢幕。背景插圖上鋪一張實心牌桌，牌都放在牌桌上；牌桌外是背景插圖、對手座位與自己的頭像。
 
 ```
-┌───────────────── 對手列（flex 2）─────────────────┐
-│        [左]   [上]   [右]                           │
-├──────────────── 桌面（flex 7）─────────────────────┤
-│   上一手牌                              棄牌堆      │
-├──────────────── 自己（flex 20）────────────────────┤
-│ 頭像 [輪到你了]   [Pass]  [取消]  [出牌]             │
-│ [單張][對子][順子][葫蘆][鐵支][同花順]               │
-│ 手牌 ...                                           │
-└────────────────────────────────────────────────────┘
+┌──────────────────────── 896 × 414 ─────────────────────────┐
+│ ░░░░░░░░░░░░░░░░░░░░   [上：對家]   ░░░░░░░░░░░░░░░░░░░░░░ │
+│ ░░░░░ ╭──────────────── 牌桌 ───────────────────╮ ░░░░░░░ │
+│ [左：  │          上一手牌         棄牌堆        │ [右：   │
+│  上家] │        牌型 · 出牌的人                  │  下家]  │
+│ ░░░░░ │ [牌型按鈕 ×6]   [Pass] [取消] [出牌]     │ ░░░░░░░ │
+│ [我]  │ ▯▯▯▯▯▯▯▯▯▯▯▯▯（重疊，貼齊下緣）           │ ░░░░░░░ │
+│[輪到你了]                                                    │
+└───────┴─────────────────────────────────────────┴─────────┘
+░ = 背景插圖
 ```
 
-### 對手列
+| 區塊 | 位置（設計座標） |
+|---|---|
+| 牌桌 | 左 104、上 64、寬 688、高 344 |
+| 上方對手 | 上緣置中，高 60（橫向：頭像在左、文字在右） |
+| 左、右對手 | 距左右邊 8、上 120、寬 88（直向：由上到下） |
+| 桌面出牌區 | 牌桌內上方，寬 688、高 136（上 72） |
+| 按鈕列＋手牌 | 貼齊下緣（距下緣 6）往上排；手牌區寬 704，置中 |
+| 自己的頭像與「輪到你了」 | 距左邊與下緣 8 |
+
+### 對手座位（`OpponentSeat`）
 - 對手依座位順序取自己之後的玩家（含線上補位的虛擬玩家，顯示名稱為 `virtual_player1` 等）。
-- 3 位對手時，由左到右依序是：自己的上家（第 3 位）、對家（第 2 位）、下家（第 1 位）。不足 3 位時，第 1 位放中間、第 2 位放左邊。
-- 每位對手一個框：頭像、名稱、牌背圖示 + 剩餘張數；看不到對手的牌。
-- 輪到該對手 → 名稱變琥珀色。本輪已 pass → 背景變淡、名稱與數字變灰（優先於輪到的顏色）。
+- 3 位對手時：自己的上家（第 3 位）坐左、對家（第 2 位）坐上、下家（第 1 位）坐右。不足 3 位時，第 1 位坐上、第 2 位坐左。
+- 每個座位有頭像、名稱、牌背圖示 + 剩餘張數；左右座位由上到下排，上方座位頭像在左、文字在右。看不到對手的牌。
+- 輪到該對手：頭像外加一圈琥珀色外框，座位文字的最上方顯示 `game.playing_now`（「出牌中」；左右座位在頭像上方，上方座位在名稱上方），名稱變琥珀色。不只靠顏色（[UI設計原則.md](../UI設計原則.md) 原則 3）。
+- 本輪已 pass：背景變淡、名稱與數字變灰（優先於輪到的顏色；外框與「出牌中」照常依輪到與否顯示）。
 
 ### 桌面出牌區（`BigTwoBoardCardArea`）
-- 左側：`lastPlayedHand` 不為空時顯示這手牌（小尺寸牌圖），標題 `game.last_played`（帶本輪鎖定牌型名稱）；鎖定牌型為空時用 `game.last_played_simple`。新一輪開始 `lastPlayedHand` 清空，這區消失。
-- 右側：`uselessCards`（本輪較早的牌 + 已結束各輪的牌）不為空時顯示一張主題卡背，標題 `game.discard_pile`。點擊開對話框（`DiscardPileDialog`），以格狀列出全部棄牌，`common.close` 關閉；樣式見 [design-system.md](design-system.md#棄牌堆-dialoglibplay_sessiondiscard_pile_dialogdart)。
+- 中央：`lastPlayedHand` 不為空時顯示這手牌（預設尺寸，一張張並排），下方一行文字「牌型 · 出牌的人」（牌型取自 `lockedHandType`，為空時只顯示出牌的人；出牌的人取自 `lastPlayedById` 的名稱）。新一輪開始 `lastPlayedHand` 清空，這區消失。
+- 右上：`uselessCards`（本輪較早的牌 + 已結束各輪的牌）不為空時顯示一張主題卡背，下方文字 `game.discard_pile`。點擊開對話框（`DiscardPileDialog`），以格狀列出全部棄牌，`common.close` 關閉；樣式見 [design-system.md](design-system.md#棄牌堆-dialoglibplay_sessiondiscard_pile_dialogdart)。
+- 出牌動畫：收到的狀態裡 `lastPlayedHand` 和上一次不同時播放，第一次顯示時不播。
+
+| 情況 | 動畫 |
+|---|---|
+| 新的一手是自己出的 | 從手牌區中央飛到桌面中央，0.3 秒 |
+| 新的一手是對手出的 | 從該對手座位飛到桌面中央，0.3 秒 |
+| 換下一手或新一輪清空時，前一手 | 從中央移向棄牌堆、縮小並淡出，0.2 秒 |
+
 - 欄位定義見 [big-two-rules.md](big-two-rules.md)。
 
 ### 自己的區域
-- 頭像使用設定中的 `playerAvatarNumber`（不是對局狀態裡的）。
-- 「輪到你了」標籤：輪到自己時琥珀底黑字，否則透明（仍佔位）。
-- 手牌：每次狀態更新時依大老二大小排序後顯示（預設尺寸）；點一張切換選取，選取的牌上移 10px。
+- 左下角（牌桌外，距左邊與下緣 8）由上到下：自己的頭像（使用設定中的 `playerAvatarNumber`，不是對局狀態裡的）、「輪到你了」標籤（輪到自己時琥珀底黑字，否則透明但仍佔位）。
+- 按鈕列：牌型按鈕 ×6、Pass、取消、出牌排成一列。
+- 手牌：每次狀態更新時依大老二大小排序後重疊顯示（見共用元件 `SelectablePlayerHandWidget`）；點一張切換選取，選取的牌上移 20。
 
 ### 按鈕
 | 按鈕 | 啟用條件 | 按下 |
@@ -87,9 +108,12 @@
 - 設定開啟測試模式時，每次 `processAction` 會把座位、鎖定牌型、上一手、pass 狀態組成除錯文字送進 `ErrorMessageService`（見 [error-messages.md](error-messages.md)），寫入畫面內部的文字控制器。
 
 ### 共用元件
-- `PlayingCardImageWidget(card, image, {player, width, height})`：白底圓角（8）卡片，上方一行 `card.toString()`（例如 `♠10`，紅色花色用 `redPen`、黑色用 `ink`），下方為主題牌圖（`contain`）。尺寸常數：預設 57.1×88.9、small 寬 40、medium 寬 45（高度依比例）。傳入 `player` 時可拖曳並播放拖曳音效；大老二畫面不傳。
+- `PlayingCardImageWidget(card, image, {player, width, height})`：白底圓角（8）卡片，上方一行 `card.toString()`（例如 `♠10`，紅色花色用 `redPen`、黑色用 `ink`），下方為主題牌圖（`contain`）。尺寸常數：預設 57.1×88.9、small 寬 40、medium 寬 45、large 寬 80（高度依比例）。傳入 `player` 時可拖曳並播放拖曳音效；大老二畫面不傳。
 - `ShowOnlyCardAreaWidget(cards)`：小尺寸牌圖置中 Wrap。`ShowOnlyCardAreaList(cards)`：小尺寸牌圖的 Grid，可捲動。
-- `SelectablePlayerHandWidget(buttonWidgets)`：上方一列外部傳入的按鈕（太寬時縮小），下方 Wrap 顯示 `CardPlayer.hand`，點擊呼叫 `toggleCardSelection`。
+- `SelectablePlayerHandWidget(buttonWidgets)`：上方一列外部傳入的按鈕（太寬時縮小），下方 8 處開始重疊排列 `CardPlayer.hand`，點擊呼叫 `toggleCardSelection`，選取的牌上移 20。
+  - 牌的尺寸 80×124.6（`PlayingCardImageWidget.large`）。
+  - 每張露出的寬 = （可用寬 − 牌寬）÷（張數 − 1），上限「牌寬 + 4」（張數少時不重疊），下限 48（點擊範圍，[UI設計原則.md](../UI設計原則.md) 原則 3）；張數多到下限也放不下時，超出可用寬，置中。
+- `GameTable(child)`：圓角 40 的實心牌桌，顏色取自 theme 的 `GameTableColors.table`（見 [design-system.md](design-system.md)）。
 - `CardPlayer`：`hand`、`selectedCards`；`replaceWith`（換整手牌）、`toggleCardSelection`、`setCardSelection`，每次變更都通知監聽者。
 - `PlayerAvatarWidget(avatarNumber, size = 40)`：白框圓形頭像，圖片取自 `settings.avatarList[avatarNumber]`（見 [settings.md](settings.md)）。
 - `BackgroundImageWidget(imagePath, child)`：圖片 cover 鋪滿 + 30% 黑色遮罩 + child。

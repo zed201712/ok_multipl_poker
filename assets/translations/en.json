@@ -32,12 +32,11 @@
   "lets_play": "Let's Play!",
   "bigtwo": "Big Two",
   "game": {
-    "last_played": "Last Played ({})",
-    "last_played_simple": "Last Played",
     "discard_pile": "Discard Pile",
     "matching_status": "Matching...\nPlayers: {}",
     "restart": "Restart",
-    "winner_status": "Winner: {}\nRestart: {} / {}"
+    "winner_status": "Winner: {}\nRestart: {} / {}",
+    "playing_now": "Playing"
   },
   "common": {
     "close": "Close"

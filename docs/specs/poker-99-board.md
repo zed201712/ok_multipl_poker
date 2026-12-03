@@ -7,7 +7,7 @@
 - `lib/play_session/poker_99_board_widget.dart` — 配對畫面、對局三列佈局、功能按鈕、結算面板、慶祝動畫。
 - `lib/play_session/show_only_card_area_widget.dart` — 唯讀顯示一組牌（這裡用來顯示最後出的牌）。
 
-共用元件（`SelectablePlayerHandWidget`、`PlayerAvatarWidget`、`CardContainer`、牌圖）見 [big-two-board.md](big-two-board.md)。
+共用元件（`GameTable`、`SelectablePlayerHandWidget`、`PlayerAvatarWidget`、`CardContainer`、牌圖）見 [big-two-board.md](big-two-board.md)。
 
 ## 行為
 
@@ -28,12 +28,12 @@
 - 只有自己一人按「開始」時會改開電腦對戰，見 [bot-mode.md](bot-mode.md)；房間行為見 [room.md](room.md)。
 
 ### 對局中佈局
-畫面以 896×414 設計尺寸等比縮放（`poker_99_board_widget.dart:35, 173-178`），分三列：
+畫面以 896×414 設計尺寸等比縮放（`poker_99_board_widget.dart:35`）。背景插圖上鋪一張牌桌（`GameTable`，位置與大老二相同：左 104、上 64、寬 688、高 344），內容分三列：對手列高 64（到牌桌上緣），其餘高度由中央列與自己列依 10 : 17 分：
 
 1. **對手列**：依座位順序從自己的下一位開始排列其他玩家（不隨反轉改變排列）。每位顯示頭像、名稱、手牌張數（`poker_99_board_widget.dart:526-597`）。
    - 名稱顏色：目前出牌者 = 琥珀色；下一位出牌者（`nextPlayerId()`）= 淺藍；其他 = 白色。
 2. **中央列**：左邊是最後出的牌（`lastPlayedHand`，尚未有人出牌時為空），右邊是「目前分數」與大字的 `currentScore`；分數 > 90 時數字變紅（`poker_99_board_widget.dart:203-224`）。
-3. **自己列**：頭像（取自設定的頭像編號）＋輪次標籤，下方是手牌與功能按鈕（`poker_99_board_widget.dart:240-280`）。
+3. **自己列**：功能按鈕與手牌，貼齊下緣。自己的頭像（取自設定的頭像編號）與輪次標籤在左下角牌桌外（距左邊與下緣 8），由上到下排（`poker_99_board_widget.dart:240-280`）。
    - 輪到自己：琥珀底黑字「輪到你」。
    - 自己是下一位：淺藍字「下個出牌」。
    - 其他情況：標籤不可見（佔位維持高度）。

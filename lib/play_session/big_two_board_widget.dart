@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ok_multipl_poker/play_session/big_two_board_card_area.dart';
-import 'package:ok_multipl_poker/widgets/card_container.dart';
+import 'package:ok_multipl_poker/play_session/opponent_seat.dart';
+import 'package:ok_multipl_poker/widgets/game_table.dart';
 import 'package:ok_multipl_poker/widgets/player_avatar_widget.dart';
 import 'package:provider/provider.dart';
 
@@ -201,92 +202,78 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
                         child: SizedBox(
                           width: BigTwoBoardWidget.designSize.width,
                           height: BigTwoBoardWidget.designSize.height,
-                          child: Column(
+                          child: Stack(
                             children: [
-                              Expanded(
-                                flex: 2,
-                                child: Center(
-                                    child: Row(
-                                      spacing: 30,
-                                      children: [
-                                        const Expanded(child: SizedBox.shrink()),
+                              const Positioned(
+                                left: 104, top: 64, width: 688, height: 344,
+                                child: GameTable(child: SizedBox.expand()),
+                              ),
 
-                                        _buildLeftOpponent(otherPlayers, bigTwoState),
-                                        _buildTopOpponent(otherPlayers, bigTwoState),
-                                        _buildRightOpponent(otherPlayers, bigTwoState),
+                              Positioned(
+                                left: 0, right: 0, top: 0, height: 60,
+                                child: Center(child: _buildTopOpponent(otherPlayers, bigTwoState)),
+                              ),
+                              Positioned(
+                                left: 8, top: 120, width: 88,
+                                child: _buildLeftOpponent(otherPlayers, bigTwoState),
+                              ),
+                              Positioned(
+                                right: 8, top: 120, width: 88,
+                                child: _buildRightOpponent(otherPlayers, bigTwoState),
+                              ),
 
-                                        const Expanded(child: SizedBox.shrink()),
-                                      ],
-                                    )
+                              Positioned(
+                                left: 104, top: 72, width: 688, height: 136,
+                                child: BigTwoBoardCardArea(
+                                  flyFrom: (playerId) => _flyFrom(playerId, otherPlayers),
                                 ),
                               ),
 
-                              Expanded(
-                                flex: 7,
-                                child: Row(
-                                  children: [
-                                    // Left Opponent (20%)
-                                    SizedBox(width: BigTwoBoardWidget.designSize.width * 0.1,),
-
-                                    // Table Card Area (Center)
-                                    Expanded(
-                                      child: Center(
-                                        child: BigTwoBoardCardArea(),
-                                      ),
-                                    ),
-
-                                    // Right Opponent (20%)
-                                    SizedBox(width: BigTwoBoardWidget.designSize.width * 0.1,),
-                                  ],
-                                ),
-                              ),
-
-                              Expanded(
-                                flex: 20,
+                              // 自己：頭像與「輪到你了」
+                              Positioned(
+                                left: 8, bottom: 8, width: 88,
                                 child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    // 標示自己是否為 Current Player
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        PlayerAvatarWidget(
-                                          avatarNumber: settings.playerAvatarNumber.value,
-                                          size: 30, // Adjust size as needed
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 16, vertical: 2),
-                                          margin: const EdgeInsets.only(bottom: 8),
-                                          decoration: BoxDecoration(
-                                            color: isMyTurn ? Colors.amber : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(20),
-                                          ),
-                                          child: Text(
-                                            "your_turn".tr(),
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              color: isMyTurn ? Colors.black : Colors.transparent,
-                                              fontSize: 16,
-                                            ),
-                                          ),
-                                        ),
-
-                                        const SizedBox(width: 20),
-                                        // --- 操作按鈕區域 (Play / Pass) ---
-                                        _functionButtons(bigTwoState),
-                                      ],
+                                    PlayerAvatarWidget(
+                                      avatarNumber: settings.playerAvatarNumber.value,
+                                      size: 40,
                                     ),
-
-                                    ChangeNotifierProvider.value(
-                                      value: _player,
-                                      child: SelectablePlayerHandWidget(
-                                        buttonWidgets: handTypeButtons,
+                                    const SizedBox(height: 4),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: isMyTurn ? Colors.amber : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(20),
+                                        ),
+                                        child: Text(
+                                          "your_turn".tr(),
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: isMyTurn ? Colors.black : Colors.transparent,
+                                            fontSize: 16,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                    Expanded(child: SizedBox.shrink()),
                                   ],
+                                ),
+                              ),
+
+                              // 按鈕列 + 手牌
+                              Positioned(
+                                left: 96, bottom: 6, width: 704,
+                                child: ChangeNotifierProvider.value(
+                                  value: _player,
+                                  child: SelectablePlayerHandWidget(
+                                    buttonWidgets: [
+                                      ...handTypeButtons,
+                                      const SizedBox(width: 24),
+                                      _functionButtons(bigTwoState),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
@@ -444,7 +431,7 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
   Widget _buildTopOpponent(List<BigTwoPlayer> otherPlayers, BigTwoState bigTwoState) {
     final ordered = _getOrderedOpponents(otherPlayers);
     if (ordered.isNotEmpty) {
-      return _OpponentHand(bigTwoState: bigTwoState, player: ordered[0]);
+      return _seat(bigTwoState, ordered[0], Axis.horizontal);
     }
     return const SizedBox();
   }
@@ -454,7 +441,7 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
     if (ordered.length > 1) {
        // Left player was rotated in Stack layout. In Grid, we can keep it vertical or standard.
        // Let's keep the rotation for visual consistency with "sides".
-      return _OpponentHand(bigTwoState: bigTwoState, player: ordered[1]);
+      return _seat(bigTwoState, ordered[1], Axis.vertical);
     }
     return const SizedBox();
   }
@@ -462,9 +449,30 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
   Widget _buildRightOpponent(List<BigTwoPlayer> otherPlayers, BigTwoState bigTwoState) {
     final ordered = _getOrderedOpponents(otherPlayers);
     if (ordered.length > 2) {
-      return _OpponentHand(bigTwoState: bigTwoState, player: ordered[2]);
+      return _seat(bigTwoState, ordered[2], Axis.vertical);
     }
     return const SizedBox();
+  }
+
+  Widget _seat(BigTwoState bigTwoState, BigTwoPlayer player, Axis direction) {
+    return OpponentSeat(
+      player: player,
+      isCurrentTurn: player.uid == bigTwoState.currentPlayerId,
+      direction: direction,
+    );
+  }
+
+  /// Where a hand played by [playerId] flies in from, relative to where the
+  /// last played hand rests (design coordinates, see the layout above).
+  Offset _flyFrom(String playerId, List<BigTwoPlayer> otherPlayers) {
+    final ordered = _getOrderedOpponents(otherPlayers);
+    final seat = ordered.indexWhere((p) => p.uid == playerId);
+    return switch (seat) {
+      0 => const Offset(0, -80), // top
+      1 => const Offset(-396, 66), // left
+      2 => const Offset(396, 66), // right
+      _ => const Offset(0, 242), // me: the hand
+    };
   }
 
   Widget _leaveButton() {
@@ -598,93 +606,6 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
     );
   }
 }
-class _OpponentHand extends StatelessWidget {
-  final BigTwoState bigTwoState;
-  final BigTwoPlayer player;
-
-  const _OpponentHand({
-    required this.bigTwoState,
-    required this.player,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final cardCount = player.cards.length;
-    final playerName = player.name;
-    final isCurrentTurn = player.uid == bigTwoState.currentPlayerId;
-    final hasPassed = player.hasPassed;
-
-    final Color backgroundColor = hasPassed
-        ? Colors.black.withValues(alpha: 0.35)
-        : Colors.black.withValues(alpha: 0.55);
-
-    final Color nameColor = hasPassed
-        ? Colors.grey.shade400
-        : (isCurrentTurn ? Colors.amberAccent : Colors.white);
-
-    final Color countColor = hasPassed
-        ? Colors.grey.shade300
-        : Colors.white;
-
-    final Color iconColor = hasPassed
-        ? Colors.grey.shade500
-        : Colors.blueGrey.shade200;
-
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: CardContainer(
-        color: backgroundColor,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Avatar
-            PlayerAvatarWidget(
-              avatarNumber: player.avatarNumber,
-              size: 30,
-            ),
-
-            const SizedBox(width: 8),
-
-            // Player name
-            Text(
-              playerName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: nameColor,
-                fontWeight:
-                hasPassed ? FontWeight.w500 : FontWeight.w600,
-                letterSpacing: 0.3,
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            // Card count
-            Icon(
-              Icons.style,
-              color: iconColor,
-              size: 22,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              '$cardCount',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: countColor,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 enum _LocalMatchStatus {
   idle,        // 尚未按配對
   waiting,    // 已送出配對請求，等待 Firestore
