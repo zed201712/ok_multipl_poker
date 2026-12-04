@@ -48,5 +48,14 @@
     "skip": "Skip",
     "next_turn": "Next Turn",
     "current_score": "Score"
+  },
+  "sevens": {
+    "title": "Sevens",
+    "cover": "Cover",
+    "covered": "Covered",
+    "no_playable": "No card to play, pick one to cover",
+    "points": "pts",
+    "win": "Win",
+    "my_covered": "Covered {} | {} pts"
   }
 }

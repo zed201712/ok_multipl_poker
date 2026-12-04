@@ -21,13 +21,13 @@
 
 | 動作 | 線上模式 | 單機模式 |
 |---|---|---|
-| `matchRoom` | `matchAndJoinRoom(maxPlayers)`，上限由遊戲決定：大老二 4、Poker 99 6；失敗回傳 `null` | 建立虛擬房間，回傳 `'bot_room'` |
+| `matchRoom` | `matchAndJoinRoom(maxPlayers)`，上限由遊戲決定：大老二 4、Poker 99 6、接龍 4；失敗回傳 `null` | 建立虛擬房間，回傳 `'bot_room'` |
 | `startGame` | 送 `start_game` 請求 | 本機開局 |
 | `restart` | 送 `game_action` `request_restart` | 重新建立虛擬房間（重新決定座位）並直接開局 |
 | `sendGameAction` | 送 `game_action` 請求 | 本機套用動作 |
 | `leaveRoom` / `endRoom` | 見 [房間](room.md) | 不做事 |
 
-遊戲畫面送出的動作名稱與 payload 兩種模式相同：大老二是 `play_cards {cards}`、`pass_turn`；99 是 `play_cards`，payload 為 `Poker99PlayPayload`。
+遊戲畫面送出的動作名稱與 payload 兩種模式相同：大老二是 `play_cards {cards}`、`pass_turn`；接龍是 `play_card {card}`、`cover_card {card}`；99 是 `play_cards`，payload 為 `Poker99PlayPayload`。
 
 同樣的初始狀態與同一串動作，兩種模式在開局後與每個動作後推上 `gameStateStream` 的狀態相同（線上是每位玩家看到的狀態）；由差異測試 `test/differential/bot_vs_online_test.dart` 驗證。
 
@@ -36,6 +36,7 @@
 |---|---|---|---|
 | 大老二 | 3 | `bot_1..3` / `Bot 1..3` | `BigTwoPlayCardsAI`（策略見 [大老二 AI](big-two-ai.md)） |
 | 99 | 2 | `bot_1..2` / `bot_1..2` | `Poker99AI`（策略見 [Poker 99 規則](poker-99-rules.md)） |
+| 接龍 | 3 | `bot_1..3` / `Bot 1..3` | `SevensAI`（策略見 [接龍 AI](sevens-ai.md)）；接龍線上不到 4 人時也由 bot 補位，由房主驅動，見 [接龍規則](sevens-rules.md#控制器接龍特有部分) |
 
 avatarNumber 依序為 1..n。使用者資料取自建立控制器當下的 Firebase uid 與 [設定](settings.md) 的名稱、頭像。
 

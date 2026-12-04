@@ -114,6 +114,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           ),
                           _gap,
                           MyButton(
+                            onPressed: () {
+                              audioController.playSfx(SfxType.buttonTap);
+                              GoRouter.of(context).go('/sevens');
+                            },
+                            child: Text('sevens.title'.tr()),
+                          ),
+                          _gap,
+                          MyButton(
                             onPressed: () => GoRouter.of(context).push('/settings'),
                             child: Text('settings'.tr()),
                           ),

@@ -1,6 +1,6 @@
 # 專案概覽
 
-用 Flutter 開發的多人撲克遊戲平台，目前包含「大老二 (Big Two)」與「Poker 99」兩款遊戲。以 Firebase Firestore 同步多人對局，也可以和電腦玩家單機對戰。
+用 Flutter 開發的多人撲克遊戲平台，目前包含「大老二 (Big Two)」、「Poker 99」與「接龍 (Sevens)」三款遊戲。以 Firebase Firestore 同步多人對局，也可以和電腦玩家單機對戰。
 
 ## 功能與畫面
 
@@ -10,6 +10,7 @@
 | 大老二對局 | `/play` | 大老二遊戲桌面：發牌、出牌、玩家互動 | `lib/play_session/play_session_screen.dart` |
 | 結算畫面 | `/play/won` | 遊戲結束後顯示勝負與分數 | `lib/win_game/win_game_screen.dart` |
 | Poker 99 對局 | `/poker99` | Poker 99 遊戲桌面：點數加總與功能牌 | `lib/play_session/poker_99_play_session_screen.dart` |
+| 接龍對局 | `/sevens` | 接龍遊戲桌面：四列接龍、出牌與蓋牌、結算 | `lib/play_session/sevens_play_session_screen.dart` |
 | 系統設定 | `/settings` | 音效、音樂、暱稱、頭像、牌面主題、語言等 | `lib/settings/settings_screen.dart` |
 
 路由定義在 `lib/router.dart`。
@@ -29,17 +30,20 @@
 +-----------------------------------v-------------------------------------+
 | 控制層 (Control)                                     multiplayer/        |
 |   房間：FirestoreRoomStateController                                    |
-|   對局：FirestoreBigTwoController / FirestorePoker99Controller          |
+|   對局：FirestoreBigTwoController / FirestorePoker99Controller /        |
+|         FirestoreSevensController                                       |
 |         └ 透過 GamePlayStrategy 切換：                                   |
 |             線上 → FirestoreTurnBasedGameController (Firestore)          |
 |             單機 → BotContext (本地)                                     |
-|   電腦玩家：big_two_ai/、poker_99_ai/                                    |
+|   電腦玩家：big_two_ai/、poker_99_ai/、sevens_ai/                        |
 +-----------------------------------+-------------------------------------+
                                     |
 +-----------------------------------v-------------------------------------+
 | 核心數據與規則層 (Core & Data)                                           |
-|   entities/        Room、Participant、BigTwoState、Poker99State（JSON） |
-|   game_internals/  牌組、牌型、BigTwoDelegate、Poker99Delegate（純 Dart）|
+|   entities/        Room、Participant、BigTwoState、Poker99State、       |
+|                    SevensState（JSON）                                  |
+|   game_internals/  牌組、牌型、BigTwoDelegate、Poker99Delegate、        |
+|                    SevensDelegate（純 Dart）                            |
 +-------------------------------------------------------------------------+
 外部：Firebase Firestore（狀態同步）、Firebase Auth、shared_preferences（設定）
 ```
@@ -75,6 +79,9 @@ Flutter (Mobile/Web)、Provider、Firebase Firestore & Auth、Go Router、Easy L
 | [specs/big-two-board.md](specs/big-two-board.md) | 大老二對局畫面與共用的牌、頭像元件 |
 | [specs/poker-99-rules.md](specs/poker-99-rules.md) | Poker 99 規則、功能牌與電腦玩家策略 |
 | [specs/poker-99-board.md](specs/poker-99-board.md) | Poker 99 對局畫面 |
+| [specs/sevens-rules.md](specs/sevens-rules.md) | 接龍規則：能出的牌、出牌／蓋牌、回合、計分與名次 |
+| [specs/sevens-ai.md](specs/sevens-ai.md) | 接龍電腦玩家的出牌與蓋牌策略 |
+| [specs/sevens-board.md](specs/sevens-board.md) | 接龍對局畫面 |
 | [specs/settings.md](specs/settings.md) | 設定、個人化、多國語言、License |
 | [specs/error-messages.md](specs/error-messages.md) | 錯誤訊息的顯示 |
 | [UI設計原則.md](UI設計原則.md) | 美術設計原則：色彩、對比度與無障礙、間距、排版 |

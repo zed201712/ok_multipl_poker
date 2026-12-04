@@ -157,12 +157,24 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
   void _handleGameAction(Room room, TurnBasedGameState<T> currentState, RoomRequest request) {
     final actionName = request.body['name'] as String;
     final payload = request.body['payload'] as Map<String, dynamic>;
+    _applyAction(room, currentState, request.participantId, actionName, payload);
+  }
 
+  /// 只有房主能用：以 [playerId] 的身分套用一個遊戲動作並寫回（例如替電腦玩家出牌）。
+  void applyActionAs(String playerId, String actionName, Map<String, dynamic> payload) {
+    final room = _currentRoom;
+    final currentState = _gameStateController.value;
+    if (room == null || currentState == null || !_isCurrentUserTheManager(room)) return;
+    _applyAction(room, currentState, playerId, actionName, payload);
+  }
+
+  void _applyAction(
+      Room room, TurnBasedGameState<T> currentState, String playerId, String actionName, Map<String, dynamic> payload) {
     final updatedCustomState = _delegate.processAction(
       room,
       currentState.customState,
       actionName,
-      request.participantId,
+      playerId,
       payload,
     );
 

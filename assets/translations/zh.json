@@ -48,5 +48,14 @@
     "skip": "跳過",
     "next_turn": "下個出牌",
     "current_score": "目前分數"
+  },
+  "sevens": {
+    "title": "接龍",
+    "cover": "蓋牌",
+    "covered": "蓋牌",
+    "no_playable": "沒有能出的牌，選一張蓋掉",
+    "points": "分",
+    "win": "贏",
+    "my_covered": "蓋 {}｜{} 分"
   }
 }

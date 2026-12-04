@@ -48,5 +48,14 @@
     "skip": "スキップ",
     "next_turn": "次の番",
     "current_score": "現在のスコア"
+  },
+  "sevens": {
+    "title": "七並べ",
+    "cover": "伏せる",
+    "covered": "伏せた",
+    "no_playable": "出せるカードがありません。伏せるカードを選んでください",
+    "points": "点",
+    "win": "勝ち",
+    "my_covered": "伏せ {}｜{} 点"
   }
 }

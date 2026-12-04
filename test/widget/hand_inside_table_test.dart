@@ -11,6 +11,9 @@ import 'package:ok_multipl_poker/play_session/big_two_board_widget.dart';
 import 'package:ok_multipl_poker/play_session/playing_card_image_widget.dart';
 import 'package:ok_multipl_poker/play_session/poker_99_board_widget.dart';
 import 'package:ok_multipl_poker/play_session/selectable_player_hand_widget.dart';
+import 'package:ok_multipl_poker/play_session/sevens_board_widget.dart';
+import 'package:ok_multipl_poker/play_session/sevens_play_area.dart';
+import 'package:ok_multipl_poker/play_session/sevens_table_grid.dart';
 import 'package:ok_multipl_poker/settings/persistence/memory_settings_persistence.dart';
 import 'package:ok_multipl_poker/settings/settings.dart';
 import 'package:ok_multipl_poker/style/app_theme.dart';
@@ -81,6 +84,28 @@ void main() {
   testWidgets('Poker 99：按鈕列與手牌在牌桌內', (tester) async {
     await _startSoloGame(tester, const Poker99BoardWidget());
     _expectHandInsideTable(tester);
+    await _tearDown(tester);
+  });
+
+  testWidgets('接龍：四列接龍、蓋牌鈕與手牌在牌桌內', (tester) async {
+    await _startSoloGame(tester, const SevensBoardWidget());
+    final table = tester.getRect(find.byType(GameTable));
+    final inside = [
+      find.byType(SevensTableGrid),
+      find.widgetWithText(MyButton, 'sevens.cover'),
+      find.descendant(of: find.byType(SevensPlayArea), matching: find.byType(PlayingCardImageWidget)),
+    ];
+    for (final finder in inside) {
+      expect(finder, findsWidgets);
+      for (final e in finder.evaluate()) {
+        final r = tester.getRect(find.byWidget(e.widget));
+        expect(table.inflate(0.01).contains(r.topLeft) && table.inflate(0.01).contains(r.bottomRight), isTrue,
+            reason: '$finder 在牌桌內：$r／$table');
+      }
+    }
+    expect(find.ancestor(of: find.widgetWithText(MyButton, 'sevens.cover'), matching: find.byType(GameTableTheme)),
+        findsOneWidget,
+        reason: '蓋牌鈕用牌桌上的按鈕配色');
     await _tearDown(tester);
   });
 }

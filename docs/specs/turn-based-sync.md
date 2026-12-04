@@ -72,6 +72,7 @@
 - `leaveRoom()` / `endRoom()`：轉呼叫房間控制器，失敗時顯示錯誤。行為見 [房間](room.md)。
 - `startGame()` / `sendGameAction()`：不在房間裡或送出失敗時顯示錯誤，不往外丟。
 - `isCurrentUserManager()`、`getCustomGameState()`。
+- `applyActionAs(playerId, name, payload)`：只有房主能用，以 `playerId` 的身分套用一個遊戲動作並寫回，處理方式與「遊戲動作」相同；不是房主或沒有目前狀態時不做事。接龍的房主用它替電腦玩家出牌。
 - `updateCustomGameState(state)`：直接以目前狀態加上新的 `customState` 寫回 `body`（測試模式的除錯面板使用），不檢查房主身分。
 - `debugLocalAddStream(state)`：只推到本機 `gameStateStream`，不寫 Firestore；[單機模式](bot-mode.md) 用它驅動畫面。
 
