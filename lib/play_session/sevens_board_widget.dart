@@ -248,7 +248,10 @@ class _SevensBoardWidgetState extends State<SevensBoardWidget> {
     return InkWell(
       onTap: () => showDialog<void>(
         context: context,
-        builder: (context) => DiscardPileDialog(cards: me.coveredCards.toPlayingCards()),
+        builder: (context) => DiscardPileDialog(
+          cards: me.coveredCards.toPlayingCards(),
+          title: 'sevens.my_covered_cards'.tr(),
+        ),
       ),
       child: text,
     );

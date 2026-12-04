@@ -47,7 +47,7 @@
 
 ### 自己的區域
 - 手牌和 `SelectablePlayerHandWidget` 一樣重疊排列（同一個 `handCardStep`）、選中的抬起，依 [sevens-rules.md](sevens-rules.md#開局initializegame) 的順序排列；因為要變暗與兩段式出牌，由 `SevensPlayArea` 自己排。按鈕列只有「蓋牌」一個按鈕。
-- 頭像下方顯示自己的蓋牌數與分數（「蓋 2｜5 分」）；有蓋牌時點擊開 `DiscardPileDialog` 看自己蓋的牌。
+- 頭像下方顯示自己的蓋牌數與分數（「蓋 2｜5 分」）；有蓋牌時點擊開 `DiscardPileDialog` 看自己蓋的牌，標籤是「我蓋的牌」（`sevens.my_covered_cards`）。
 - 不是自己的回合：手牌正常顯示，點了沒反應。
 
 輪到自己時分兩種情況：

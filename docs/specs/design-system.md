@@ -88,7 +88,7 @@ DesignSystem ──► buildAppTheme() ──► MaterialApp(theme:) ──► T
 
 ### 棄牌堆 dialog（`lib/play_session/discard_pile_dialog.dart`）
 - 背景 `Palette.backgroundSettings`，圓角 16，內距 16。
-- 內容是帶「棄牌堆」標籤的牌格，高 200。
+- 內容是帶標籤的牌格，高 200；標籤預設「棄牌堆」（`game.discard_pile`），呼叫端可傳入其他標題。
 - 「關閉」是次要按鈕，點擊關閉 dialog。
 
 ### 標題標籤（`RoundedLabel`，所有 `CardContainer` 的標題）

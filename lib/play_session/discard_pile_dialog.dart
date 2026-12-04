@@ -9,11 +9,12 @@ import '../style/palette.dart';
 import '../widgets/card_container.dart';
 import 'show_only_card_area_list.dart';
 
-/// Lists every discarded card of the Big Two table.
+/// Lists cards in a grid; titled 「棄牌堆」 unless [title] is given.
 class DiscardPileDialog extends StatelessWidget {
   final List<PlayingCard> cards;
+  final String? title;
 
-  const DiscardPileDialog({super.key, required this.cards});
+  const DiscardPileDialog({super.key, required this.cards, this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +33,7 @@ class DiscardPileDialog extends StatelessWidget {
             SizedBox(
               height: 200,
               child: CardContainer(
-                title: 'game.discard_pile'.tr(),
+                title: title ?? 'game.discard_pile'.tr(),
                 child: Expanded(
                   child: ShowOnlyCardAreaList(cards: cards),
                 ),

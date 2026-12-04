@@ -15,7 +15,7 @@ void main() {
   final theme = buildAppTheme(palette);
   final cards = [PlayingCard.fromString('C3'), PlayingCard.fromString('H13')];
 
-  Future<void> openDialog(WidgetTester tester) async {
+  Future<void> openDialog(WidgetTester tester, {String? title}) async {
     await tester.pumpWidget(MultiProvider(
       providers: [
         Provider.value(value: palette),
@@ -26,7 +26,7 @@ void main() {
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () => showDialog<void>(context: context, builder: (_) => DiscardPileDialog(cards: cards)),
+              onPressed: () => showDialog<void>(context: context, builder: (_) => DiscardPileDialog(cards: cards, title: title)),
               child: const Text('open'),
             ),
           ),
@@ -45,6 +45,12 @@ void main() {
   testWidgets('顯示「棄牌堆」標籤', (tester) async {
     await openDialog(tester);
     expect(find.widgetWithText(RoundedLabel, 'game.discard_pile'), findsOneWidget);
+  });
+
+  testWidgets('傳入標題時顯示傳入的標籤', (tester) async {
+    await openDialog(tester, title: 'sevens.my_covered_cards');
+    expect(find.widgetWithText(RoundedLabel, 'sevens.my_covered_cards'), findsOneWidget);
+    expect(find.text('game.discard_pile'), findsNothing);
   });
 
   testWidgets('「關閉」是次要按鈕', (tester) async {
