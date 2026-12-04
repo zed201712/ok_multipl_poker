@@ -87,7 +87,7 @@
 
 ### Pass（`pass_turn`）
 - 送出者必須是 `currentPlayerId`，且 `lastPlayedById` 不是自己。
-- 該玩家 `hasPassed = true`、`lastPlayedById` 設為該玩家、`passCount` = 目前 `hasPassed` 的人數（含虛擬玩家），然後推進回合。
+- 該玩家 `hasPassed = true`、`passCount` = 目前 `hasPassed` 的人數（含虛擬玩家），然後推進回合。
 - 本輪 pass 過的玩家直到新一輪開始前都會被跳過。
 - `lockedHandType` 為空（第一手或新一輪自由出牌）時不能 pass，一定要出牌；送出 pass 回傳原狀態。
 
@@ -116,7 +116,7 @@
 | `seats` | 座位順序（uid）；有贏家後移除虛擬玩家 |
 | `currentPlayerId` | 輪到誰 |
 | `lastPlayedHand` | 桌面最上面那手牌；新一輪清空 |
-| `lastPlayedById` | 最後一個動作（出牌或 pass）的玩家 |
+| `lastPlayedById` | 最後出牌的玩家；pass 不改變它 |
 | `lockedHandType` | 本輪要跟的牌型字串，空字串 = 自由出牌 |
 | `passCount` | 目前 `hasPassed` 的人數（含虛擬玩家） |
 | `deckCards` | 本輪較早出的牌（被壓在 `lastPlayedHand` 下面） |

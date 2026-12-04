@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ok_multipl_poker/entities/big_two_player.dart';
 import 'package:ok_multipl_poker/entities/big_two_state.dart';
+import 'package:ok_multipl_poker/entities/participant_info.dart';
+import 'package:ok_multipl_poker/entities/room.dart';
+import 'package:ok_multipl_poker/game_internals/big_two_delegate.dart';
 import 'package:ok_multipl_poker/play_session/big_two_board_card_area.dart';
 import 'package:ok_multipl_poker/play_session/playing_card_image_widget.dart';
 import 'package:provider/provider.dart';
@@ -53,6 +56,30 @@ void main() {
     expect(find.byType(PlayingCardImageWidget), findsNWidgets(2));
     expect(tester.getSize(find.byType(PlayingCardImageWidget).first).width, PlayingCardImageWidget.defaultWidth);
     expect(find.text('patterns.pair · Bot2'), findsOneWidget);
+  });
+
+  testWidgets('有人 pass 後，文字仍是出牌的人', (tester) async {
+    const right = 'bot3';
+    final room = Room(
+      roomId: 'r', creatorUid: me, managerUid: me, title: 'r', maxPlayers: 3, state: 'open', body: '',
+      matchMode: '', visibility: 'public', randomizeSeats: false,
+      participants: [ParticipantInfo(id: me, name: 'Me'), ParticipantInfo(id: left, name: 'Bot2'), ParticipantInfo(id: right, name: 'Bot3')],
+    );
+    final delegate = BigTwoDelegate();
+    var s = BigTwoState(
+      participants: [
+        BigTwoPlayer(uid: me, name: 'Me', cards: const ['C3', 'D4']),
+        BigTwoPlayer(uid: left, name: 'Bot2', cards: const ['S5']),
+        BigTwoPlayer(uid: right, name: 'Bot3', cards: const ['S6']),
+      ],
+      seats: const [me, left, right],
+      currentPlayerId: me,
+    );
+    s = delegate.processAction(room, s, 'play_cards', me, {'cards': ['C3']});
+    s = delegate.processAction(room, s, 'pass_turn', left, {});
+
+    await pumpArea(tester, s);
+    expect(find.text('patterns.single · Me'), findsOneWidget);
   });
 
   testWidgets('棄牌堆的標示是卡背下方的文字', (tester) async {

@@ -366,6 +366,14 @@ void main() {
       expect(state.passCount, 0);
     });
 
+    test('pass keeps lastPlayedById on the last player who played', () {
+      var state = delegate.processAction(room, initialState, 'play_cards', p1, {'cards': ['C3']});
+      state = delegate.processAction(room, state, 'pass_turn', p2, {});
+
+      expect(state.currentPlayerId, p3);
+      expect(state.lastPlayedById, p1);
+    });
+
     test('first turn: pass is rejected, must play', () {
       final state = delegate.processAction(room, initialState, 'pass_turn', p1, {});
 

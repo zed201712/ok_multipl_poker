@@ -269,7 +269,6 @@ class BigTwoDelegate extends TurnBasedGameDelegate<BigTwoState> with BigTwoDeckU
 
     BigTwoState tempState = state.copyWith(
       participants: newParticipants,
-      lastPlayedById: playerId,
       passCount: _currentPassCount(newParticipants),
     );
 
