@@ -110,12 +110,12 @@
 - 設定開啟測試模式時，每次 `processAction` 會把座位、鎖定牌型、上一手、pass 狀態組成除錯文字送進 `ErrorMessageService`（見 [error-messages.md](error-messages.md)），寫入畫面內部的文字控制器。
 
 ### 共用元件
-- `PlayingCardImageWidget(card, image, {player, width, height})`：白底圓角（8）卡片，左上角一行 `card.toString()`（例如 `♠10`，紅色花色用 `redPen`、黑色用 `ink`），下方為主題牌圖（`contain`）。尺寸常數：預設 57.1×88.9、small 寬 40、medium 寬 45、large 寬 80（高度依比例）。傳入 `player` 時可拖曳並播放拖曳音效；大老二畫面不傳。
+- `PlayingCardImageWidget(card, image, {player, width, height})`：白底圓角（8）卡片，主題牌圖（`contain`）鋪滿卡片；左上角墊一塊白底，直排點數與花色：點數粗體、字高為牌寬的 0.26，花色在正下方、字高為牌寬的 0.22（紅色花色用 `redPen`、黑色用 `ink`）。尺寸常數：預設 57.1×88.9、small 寬 40、medium 寬 45、large 寬 80（高度依比例）。傳入 `player` 時可拖曳並播放拖曳音效；大老二畫面不傳。
 - `ShowOnlyCardAreaWidget(cards)`：小尺寸牌圖置中 Wrap。`ShowOnlyCardAreaList(cards)`：小尺寸牌圖的 Grid，可捲動。
 - `SelectablePlayerHandWidget(buttonWidgets)`：上方一列外部傳入的按鈕（太寬時縮小），下方 8 處開始重疊排列 `CardPlayer.hand`，點擊呼叫 `toggleCardSelection`，選取的牌上移 20。
   - 牌的尺寸 80×124.6（`PlayingCardImageWidget.large`）。
   - 每張露出的寬 = （可用寬 − 牌寬）÷（張數 − 1），上限「牌寬 + 4」（張數少時不重疊）；整手牌一律放進可用寬、置中，不超出牌桌。
-  - 露出的寬沒有下限，只要求不蓋住左上角的花色與點數：最寬的「♣10」連左側留白約 31。手牌最多 18 張（3 人局的起始玩家，見 [big-two-rules.md](big-two-rules.md)「發牌」），在 656 寬裡每張露出約 33.9。超過 13 張時露出的寬低於 48，點擊範圍小於 [UI設計原則.md](../UI設計原則.md) 原則 3 的 48，這是為了讓手牌全部留在牌桌內、一眼看到全部手牌而接受的取捨。
+  - 露出的寬沒有下限，只要求不蓋住左上角的點數與花色：最寬的「10」連左側留白約 28。手牌最多 18 張（3 人局的起始玩家，見 [big-two-rules.md](big-two-rules.md)「發牌」），在 656 寬裡每張露出約 33.9。超過 13 張時露出的寬低於 48，點擊範圍小於 [UI設計原則.md](../UI設計原則.md) 原則 3 的 48，這是為了讓手牌全部留在牌桌內、一眼看到全部手牌而接受的取捨。
 - `GameTable(child)`：圓角 40 的實心牌桌，顏色取自 theme 的 `GameTableColors.table`（見 [design-system.md](design-system.md)）。
 - `GameTableTheme(child)`：讓 child 裡的按鈕用牌桌上的配色（見 [design-system.md](design-system.md)「牌桌」）。牌桌上有按鈕的區塊都包在裡面。
 - `CardPlayer`：`hand`、`selectedCards`；`replaceWith`（換整手牌）、`toggleCardSelection`、`setCardSelection`，每次變更都通知監聽者。

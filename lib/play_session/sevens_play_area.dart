@@ -18,6 +18,7 @@ import 'sevens_table_grid.dart';
 /// See docs/specs/sevens-board.md「自己的區域」.
 class SevensPlayArea extends StatefulWidget {
   static Key handCardKey(String card) => ValueKey('sevens_hand_$card');
+  static Key dimmedKey(String card) => ValueKey('sevens_dimmed_$card');
 
   final SevensState state;
   final String myId;
@@ -44,7 +45,7 @@ class SevensPlayArea extends StatefulWidget {
 class _SevensPlayAreaState extends State<SevensPlayArea> {
   static const _padding = 16.0;
   static const _selectedLift = 20.0;
-  static const _dimmedOpacity = 0.4;
+  static const _dimmedAlpha = 0.45;
 
   final _delegate = SevensDelegate();
   String? _selected;
@@ -52,7 +53,9 @@ class _SevensPlayAreaState extends State<SevensPlayArea> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>();
-    final onTable = Theme.of(context).extension<GameTableColors>()!.onTable;
+    final tableColors = Theme.of(context).extension<GameTableColors>()!;
+    final onTable = tableColors.onTable;
+    final tableColor = tableColors.table;
     final state = widget.state;
     final hand = state.participants.firstWhere((p) => p.uid == widget.myId).cards;
     final isMyTurn = state.winner == null && state.currentPlayerId == widget.myId;
@@ -127,17 +130,28 @@ class _SevensPlayAreaState extends State<SevensPlayArea> {
                     Positioned(
                       left: step * i,
                       top: card == selected ? 0 : _selectedLift,
-                      child: Opacity(
-                        opacity: isDimmed(card) ? _dimmedOpacity : 1,
-                        child: GestureDetector(
-                          key: SevensPlayArea.handCardKey(card),
-                          onTap: () => onTap(card),
-                          child: PlayingCardImageWidget(
-                            PlayingCard.fromString(card),
-                            AssetImage(settings.currentCardThemeManager.getCardImagePath(PlayingCard.fromString(card))),
-                            width: PlayingCardImageWidget.largeWidth,
-                            height: PlayingCardImageWidget.largeHeight,
-                          ),
+                      child: GestureDetector(
+                        key: SevensPlayArea.handCardKey(card),
+                        onTap: () => onTap(card),
+                        child: Stack(
+                          children: [
+                            PlayingCardImageWidget(
+                              PlayingCard.fromString(card),
+                              AssetImage(settings.currentCardThemeManager.getCardImagePath(PlayingCard.fromString(card))),
+                              width: PlayingCardImageWidget.largeWidth,
+                              height: PlayingCardImageWidget.largeHeight,
+                            ),
+                            if (isDimmed(card))
+                              Positioned.fill(
+                                key: SevensPlayArea.dimmedKey(card),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: tableColor.withValues(alpha: _dimmedAlpha),
+                                    borderRadius: const BorderRadius.all(Radius.circular(8)),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ),

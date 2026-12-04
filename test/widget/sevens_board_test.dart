@@ -55,9 +55,23 @@ void main() {
 
     Finder handCard(String card) => find.byKey(SevensPlayArea.handCardKey(card));
 
-    bool isDimmed(WidgetTester tester, String card) => tester
-        .widgetList<Opacity>(find.ancestor(of: handCard(card), matching: find.byType(Opacity)))
-        .any((o) => o.opacity < 1);
+    /// The target frame sits one rank to the right of [card], in the same row.
+    void expectTargetAfter(WidgetTester tester, String card, {required String reason}) {
+      final target = tester.getRect(find.byKey(SevensTableGrid.targetKey));
+      final left = tester.getRect(find.byKey(SevensTableGrid.cardKey(card)));
+      expect(target.top, closeTo(left.top, 0.01), reason: reason);
+      expect(target.left, greaterThan(left.left), reason: reason);
+      expect(target.left, lessThan(left.right), reason: '$reason（左右重疊）');
+    }
+
+    bool isDimmed(WidgetTester tester, String card) {
+      expect(
+        tester.widgetList<Opacity>(find.ancestor(of: handCard(card), matching: find.byType(Opacity))).where((o) => o.opacity < 1),
+        isEmpty,
+        reason: '手牌維持不透明',
+      );
+      return find.byKey(SevensPlayArea.dimmedKey(card)).evaluate().isNotEmpty;
+    }
 
     // 桌上 ♠7 ♠8：能出 ♠9、♥7；不能出 ♠J、♦2
     final state = stateWith(hand: ['S9', 'S11', 'H7', 'D2'], table: ['S7', 'S8'], lastPlayed: 'S8');
@@ -77,11 +91,7 @@ void main() {
       await tester.tap(handCard('S9'));
       await tester.pump();
       expect(tester.getTopLeft(handCard('S9')).dy, lessThan(restingTop), reason: '抬起');
-      expect(
-        find.descendant(of: find.byKey(SevensTableGrid.cellKey('S9')), matching: find.byKey(SevensTableGrid.targetKey)),
-        findsOneWidget,
-        reason: '♠9 要去的格子標出',
-      );
+      expectTargetAfter(tester, 'S8', reason: '♠9 要去的位置標出');
       expect(played, isEmpty, reason: '第一次點只是選');
 
       await tester.tap(handCard('S9'));
@@ -95,11 +105,11 @@ void main() {
       await tester.pump();
       await tester.tap(handCard('H7'));
       await tester.pump();
-      expect(
-        find.descendant(of: find.byKey(SevensTableGrid.cellKey('H7')), matching: find.byKey(SevensTableGrid.targetKey)),
-        findsOneWidget,
-      );
-      expect(find.byKey(SevensTableGrid.targetKey), findsOneWidget, reason: '只標一格');
+      final target = tester.getRect(find.byKey(SevensTableGrid.targetKey));
+      final s7 = tester.getRect(find.byKey(SevensTableGrid.cardKey('S7')));
+      expect(target.left, closeTo(s7.left, 0.01), reason: '♥7 在 ♠7 正下方');
+      expect(target.top, greaterThan(s7.top));
+      expect(find.byKey(SevensTableGrid.targetKey), findsOneWidget, reason: '只標一個位置');
       expect(played, isEmpty);
     });
 
@@ -157,9 +167,7 @@ void main() {
       expect(find.text('sevens.no_playable'), findsOneWidget);
       for (final card in ['C13', 'D5']) {
         expect(
-          tester
-              .widgetList<Opacity>(find.ancestor(of: handCard(card), matching: find.byType(Opacity)))
-              .any((o) => o.opacity < 1),
+          find.byKey(SevensPlayArea.dimmedKey(card)).evaluate().isNotEmpty,
           isTrue,
           reason: '$card 變暗',
         );
@@ -197,39 +205,57 @@ void main() {
   });
 
   group('桌面與對手（T11）', () {
-    testWidgets('桌上的牌放在各自的格子，最後上桌的那張留框', (tester) async {
-      await pumpTable(
-        tester,
-        Center(
-          child: SizedBox(
-            width: 688,
-            height: 200,
-            child: SevensTableGrid(state: stateWith(hand: const [], table: ['S7', 'S8', 'H7'], lastPlayed: 'H7')),
+    Future<void> pumpGrid(WidgetTester tester, List<String> table, {String lastPlayed = ''}) => pumpTable(
+          tester,
+          Center(
+            child: SizedBox(
+              width: 688,
+              height: 200,
+              child: SevensTableGrid(state: stateWith(hand: const [], table: table, lastPlayed: lastPlayed)),
+            ),
           ),
-        ),
-      );
-      for (final card in ['S7', 'S8', 'H7']) {
-        expect(find.byKey(SevensTableGrid.cardKey(card)), findsOneWidget, reason: '$card 在桌上');
-      }
-      expect(find.byKey(SevensTableGrid.cardKey('S9')), findsNothing, reason: '空格沒有牌');
+        );
+
+    Rect rectOf(WidgetTester tester, String card) => tester.getRect(find.byKey(SevensTableGrid.cardKey(card)));
+
+    testWidgets('只畫桌上的牌，最後上桌的那張留框', (tester) async {
+      await pumpGrid(tester, ['S7', 'S8', 'H7'], lastPlayed: 'H7');
+      expect(find.byType(SevensCardFace), findsNWidgets(3), reason: '沒有牌的位置不畫');
       expect(
-        find.descendant(of: find.byKey(SevensTableGrid.cellKey('H7')), matching: find.byKey(SevensTableGrid.lastPlayedKey)),
+        find.ancestor(of: find.byKey(SevensTableGrid.cardKey('H7')), matching: find.byKey(SevensTableGrid.lastPlayedKey)),
         findsOneWidget,
       );
       expect(find.byKey(SevensTableGrid.lastPlayedKey), findsOneWidget);
     });
 
-    testWidgets('格子位置：每列 A 在左、K 在右，7 在正中間；列由上到下 ♠♥♣♦', (tester) async {
-      await pumpTable(
-        tester,
-        Center(child: SizedBox(width: 688, height: 200, child: SevensTableGrid(state: stateWith(hand: const [])))),
-      );
-      Offset at(String card) => tester.getCenter(find.byKey(SevensTableGrid.cellKey(card)));
-      expect(at('S1').dx, lessThan(at('S7').dx));
-      expect(at('S7').dx, lessThan(at('S13').dx));
-      expect((at('S7').dx - at('S1').dx - (at('S13').dx - at('S7').dx)).abs(), lessThan(0.01), reason: '7 在正中間');
-      final rows = [at('S7').dy, at('H7').dy, at('C7').dy, at('D7').dy];
+    testWidgets('牌高 = 可用高 ÷ 2.5，寬 = 高 × 0.72', (tester) async {
+      await pumpGrid(tester, ['S7']);
+      final size = rectOf(tester, 'S7').size;
+      expect(size.height, closeTo(200 / 2.5, 0.01));
+      expect(size.width, closeTo(200 / 2.5 * 0.72, 0.01));
+    });
+
+    testWidgets('位置：7 在正中間，A 在左、K 在右；♠♥♣♦ 由上到下；上下左右都重疊', (tester) async {
+      await pumpGrid(tester, ['S1', 'S6', 'S7', 'S8', 'S13', 'H7', 'C7', 'D7']);
+      final gridCenter = tester.getCenter(find.byType(SevensTableGrid)).dx;
+      expect(rectOf(tester, 'S7').center.dx, closeTo(gridCenter, 0.01), reason: '7 在正中間');
+      expect(rectOf(tester, 'S1').left, lessThan(rectOf(tester, 'S7').left));
+      expect(rectOf(tester, 'S13').left, greaterThan(rectOf(tester, 'S7').left));
+      final s7 = rectOf(tester, 'S7');
+      expect(rectOf(tester, 'S8').left, closeTo(s7.left + s7.width * 0.6, 0.01), reason: '每差 1 點移 0.6 張寬');
+      final rows = [for (final c in ['S7', 'H7', 'C7', 'D7']) rectOf(tester, c).top];
       expect(rows, orderedEquals(List.of(rows)..sort()), reason: '♠♥♣♦ 由上到下');
+      expect(rectOf(tester, 'H7').top, closeTo(s7.top + s7.height / 2, 0.01), reason: '每列往下移半張高');
+    });
+
+    testWidgets('疊放：點數大的蓋在小的上面，下面的列蓋在上面的列上', (tester) async {
+      await pumpGrid(tester, ['S8', 'S6', 'S7', 'H7']);
+      final order = [
+        for (final e in find.byType(SevensCardFace).evaluate()) (e.widget as SevensCardFace).card,
+      ];
+      expect(order.indexOf('S6'), lessThan(order.indexOf('S7')));
+      expect(order.indexOf('S7'), lessThan(order.indexOf('S8')));
+      expect(order.indexOf('S8'), lessThan(order.indexOf('H7')), reason: '♥ 列在 ♠ 列上面');
     });
 
     Future<void> pumpSeat(WidgetTester tester, SevensPlayer player, {required bool isCurrentTurn}) =>

@@ -18,8 +18,8 @@ void main() {
     expect(cardWidth + step * 17, closeTo(656, 0.01));
   });
 
-  test('18 張時每張露出的寬仍大於左上角最寬的文字「♣10」（約 31）', () {
-    expect(handCardStep(count: 18, availableWidth: 656, cardWidth: cardWidth), greaterThan(31));
+  test('18 張時每張露出的寬仍大於左上角最寬的文字「10」（約 28）', () {
+    expect(handCardStep(count: 18, availableWidth: 656, cardWidth: cardWidth), greaterThan(28));
   });
 
   test('0 張、1 張不會除以零', () {

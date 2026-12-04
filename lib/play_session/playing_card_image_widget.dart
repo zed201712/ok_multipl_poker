@@ -9,7 +9,7 @@ import '../game_internals/playing_card.dart';
 import '../style/palette.dart';
 import 'playing_card_widget.dart';
 
-/// 與 [PlayingCardWidget] 相似，但支援自定義背景圖片，並將卡牌文字資訊移動至左上角。
+/// 與 [PlayingCardWidget] 相似，但支援自定義背景圖片；左上角直排點數與花色。
 class PlayingCardImageWidget extends StatelessWidget {
   // 標準撲克牌的尺寸約為 57.1mm x 88.9mm。
   static const double defaultWidth = 57.1;
@@ -58,18 +58,36 @@ class PlayingCardImageWidget extends StatelessWidget {
           color: Colors.white,
           borderRadius: const BorderRadius.all(Radius.circular(8)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 0, 0),
-              child: Text('$card'),
+            Positioned.fill(
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Image(image: image, fit: BoxFit.contain),
+              ),
             ),
-            Expanded(
-              child: Image(
-                width: cardWidth,
-                image: image,
-                fit: BoxFit.contain,
+            Positioned(
+              left: 2,
+              top: 2,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.all(Radius.circular(5)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      card.rankLabel,
+                      style: TextStyle(fontSize: cardWidth * 0.26, height: 1.1, fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      card.isJoker() ? '★' : card.suit.asCharacter,
+                      style: TextStyle(fontSize: cardWidth * 0.22, height: 1.1),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

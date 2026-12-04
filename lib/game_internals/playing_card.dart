@@ -129,6 +129,9 @@ class PlayingCard extends Equatable {
     return isJoker() ? 'Joker' : '$suit${_valueToString()}';
   }
 
+  /// The rank as printed on the card: A, 2–10, J, Q, K; JK for a joker.
+  String get rankLabel => isJoker() ? 'JK' : _valueToString();
+
   String _valueToString() {
     switch (value) {
       case 1:
