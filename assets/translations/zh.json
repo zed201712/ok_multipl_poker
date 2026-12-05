@@ -34,8 +34,9 @@
     "discard_pile": "棄牌堆",
     "matching_status": "配對中...\n玩家: {}",
     "restart": "重新開始",
-    "winner_status": "贏家: {}\n重新開始: {} / {}",
-    "playing_now": "出牌中"
+    "playing_now": "出牌中",
+    "win": "贏",
+    "left": "已離開"
   },
   "common": {
     "close": "關閉"
@@ -54,7 +55,6 @@
     "covered": "蓋牌",
     "no_playable": "沒有能出的牌，選一張蓋掉",
     "points": "分",
-    "win": "贏",
     "my_covered": "蓋 {}｜{} 分",
     "my_covered_cards": "我蓋的牌"
   }

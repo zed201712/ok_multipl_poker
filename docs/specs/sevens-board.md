@@ -7,7 +7,6 @@
 - `lib/play_session/sevens_board_widget.dart` — 進房／單機開局、載入中畫面、對局版面、出牌／蓋牌操作、結算面板、慶祝效果
 - `lib/play_session/sevens_play_area.dart` — 牌桌內的內容：四列接龍、提示橫幅、「蓋牌」按鈕、手牌與選牌
 - `lib/play_session/sevens_table_grid.dart` — 桌面中央的四列接龍與出牌動畫
-- `lib/play_session/sevens_result_panel.dart` — 結算面板
 - `lib/play_session/opponent_seat.dart` — 對手座位，接龍用 `OpponentSeat.sevens`
 
 共用元件（`GameTable`、`GameTableTheme`、`OpponentSeat`、`SelectablePlayerHandWidget`、`TurnLabel`、`PlayerAvatarWidget`、`DiscardPileDialog`、牌圖）見 [big-two-board.md](big-two-board.md#共用元件)。
@@ -68,5 +67,7 @@
 
 ### 結算與慶祝
 - 遊戲狀態由 playing 變為 finished 時，和大老二一樣 0.5 秒後全螢幕彩帶並播放 `congrats` 音效，持續 2 秒。
-- 牌桌中央顯示結算面板，依名次（[sevens-rules.md](sevens-rules.md#結束與計分)）每人一列：名稱、翻開的蓋牌（小牌面）、分數；第一名那列標「贏」。
-- 面板下方：`game.restart` 送重開請求（顯示已請求人數 / 真人數，電腦玩家不用請求），`leave` 結束房間並回到 `/`（同大老二）。
+- 牌桌中央顯示[結算面板](result-panel.md)，取代牌桌內的內容。每列：
+  - 名次：[sevens-rules.md](sevens-rules.md#結束與計分) 的名次，每人不同。
+  - 牌：翻開的蓋牌；數字：分數。
+  - 電腦玩家不用請求重開。

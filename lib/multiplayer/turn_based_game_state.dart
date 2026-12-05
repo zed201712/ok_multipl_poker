@@ -18,11 +18,15 @@ class TurnBasedGameState<T extends TurnBasedCustomState> {
   final String? winner;
   final T customState;
 
+  /// 房間目前 participants 的 uid；不寫進 body，單機模式為 null。見 docs/specs/turn-based-sync.md「對外介面」。
+  final Set<String>? roomMemberIds;
+
   TurnBasedGameState({
     this.gameStatus = GameStatus.idle,
     this.currentPlayerId,
     this.winner,
     required this.customState,
+    this.roomMemberIds,
   });
 
   /// Creates a copy of the state with new values.
@@ -31,12 +35,14 @@ class TurnBasedGameState<T extends TurnBasedCustomState> {
     String? currentPlayerId,
     String? winner,
     T? customState,
+    Set<String>? roomMemberIds,
   }) {
     return TurnBasedGameState(
       gameStatus: gameStatus ?? this.gameStatus,
       currentPlayerId: currentPlayerId ?? this.currentPlayerId,
       winner: winner ?? this.winner,
       customState: customState ?? this.customState,
+      roomMemberIds: roomMemberIds ?? this.roomMemberIds,
     );
   }
 

@@ -96,10 +96,10 @@
 
 ### 結算與慶祝
 - 遊戲狀態由 playing 變為 finished 時，所有玩家（不分勝負）在 0.5 秒後看到全螢幕彩帶並播放 `congrats` 音效，持續 2 秒。
-- finished 期間右下角顯示結算面板：
-  - `game.winner_status`：贏家名稱、已請求重開人數 / `participants` 總數。
-  - `game.restart`：送重開請求；所有真人都請求後重新發牌開局。
-  - `leave`：狀態回 idle、`endRoom()`、回到 `/`（見 [room.md](room.md)）。
+- finished 期間牌桌上顯示[結算面板](result-panel.md)。每列：
+  - 名次：贏家第 1，其他真人第 2（虛擬玩家不列）；順序照 `participants`。
+  - 牌：剩下的手牌；數字：剩幾張。
+  - 所有真人都請求重開後重新發牌開局（見 [big-two-rules.md](big-two-rules.md)）。
 
 ### 測試模式
 - 設定開啟測試模式時，每次 `processAction` 會把座位、鎖定牌型、上一手、pass 狀態組成除錯文字送進 `ErrorMessageService`（見 [error-messages.md](error-messages.md)），寫入畫面內部的文字控制器。
@@ -120,8 +120,6 @@
 
 ## 已知問題
 - 除錯面板 `_debugWidgets` 沒有被放進畫面，測試模式的除錯文字與 get/set 狀態功能看不到。`lib/play_session/big_two_board_widget.dart:498`
-- 結算面板的重開人數分母用 `participants.length`，含虛擬玩家（2 人局顯示 x / 3，但 2 人同意就會重開）。`lib/play_session/big_two_board_widget.dart:360`
-- 結算面板的結束按鈕文字與載入中畫面的離開按鈕同為 `leave`，但行為是 `endRoom()`。`lib/play_session/big_two_board_widget.dart:482`
 - 換手牌（`replaceWith`）不清空 `selectedCards`；重開後舊的選牌可能殘留。`lib/game_internals/card_player.dart:47`
 - `CardPlayer.maxCards`（預設 13）沒有任何地方使用；大老二 3 人局依規則手牌可達 18 張。`lib/game_internals/card_player.dart:23`
 - `PlaySessionScreen._playerWon` 沒有被呼叫，`WinGameScreen`（`/play/won`）沒有流程會進入。`lib/play_session/play_session_screen.dart:118`

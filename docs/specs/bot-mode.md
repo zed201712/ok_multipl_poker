@@ -3,7 +3,7 @@
 遊戲控制器有兩種玩法：線上模式把動作送到 Firestore 房間；單機模式在本機開一個只有使用者與機器人的虛擬房間，不碰 Firestore。使用者在等待畫面按「開始」時，如果房間裡只有自己，就離開房間、進遊戲桌開單機局。
 
 ## 相關檔案
-- `lib/multiplayer/strategy/game_play_strategy.dart` — 兩種模式共用的介面：`startGame`、`restart`、`leaveRoom`、`endRoom`、`sendGameAction`。
+- `lib/multiplayer/strategy/game_play_strategy.dart` — 兩種模式共用的介面：`startGame`、`restart`、`leaveRoom`、`sendGameAction`。
 - `lib/multiplayer/strategy/online_multiplayer_strategy.dart` — 線上模式，轉呼叫 `FirestoreTurnBasedGameController`。
 - `lib/multiplayer/strategy/bot_game_strategy.dart` — 單機模式，轉呼叫 `BotContext`。
 - `lib/multiplayer/BotContext.dart` — 本機虛擬房間：保存房間與遊戲狀態、套用動作、通知機器人。
@@ -27,7 +27,7 @@
 | `startGame` | 送 `start_game` 請求 | 本機開局 |
 | `restart` | 送 `game_action` `request_restart` | 重新建立虛擬房間（重新決定座位）並直接開局 |
 | `sendGameAction` | 送 `game_action` 請求 | 本機套用動作 |
-| `leaveRoom` / `endRoom` | 見 [房間](room.md) | 不做事 |
+| `leaveRoom` | 見 [房間](room.md) | 不做事 |
 
 遊戲畫面送出的動作名稱與 payload 兩種模式相同：大老二是 `play_cards {cards}`、`pass_turn`；接龍是 `play_card {card}`、`cover_card {card}`；99 是 `play_cards`，payload 為 `Poker99PlayPayload`。
 

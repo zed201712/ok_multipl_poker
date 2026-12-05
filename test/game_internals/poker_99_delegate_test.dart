@@ -273,7 +273,7 @@ void main() {
 
         expect(state.winner != null, true);
         for (var p in state.participants) {
-          expect(state.winner!.contains(p.name), true);
+          expect(state.winner!.split(", "), contains(p.uid));
         }
       });
 
@@ -295,8 +295,8 @@ void main() {
         state = delegate.processAction(room, state, 'play_cards', 'p1', payload.toJson());
 
         expect(state.winner != null, true);
-        expect(state.winner!.contains(p2.name), false);
-        expect(state.winner!.contains(p1.name), true);
+        expect(state.winner!.split(", "), isNot(contains(p2.uid)));
+        expect(state.winner!.split(", "), contains(p1.uid));
       });
     });
   });

@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ok_multipl_poker/entities/sevens_player.dart';
 import 'package:ok_multipl_poker/entities/sevens_state.dart';
-import 'package:ok_multipl_poker/game_internals/sevens_delegate.dart';
 import 'package:ok_multipl_poker/play_session/opponent_seat.dart';
 import 'package:ok_multipl_poker/play_session/sevens_play_area.dart';
-import 'package:ok_multipl_poker/play_session/sevens_result_panel.dart';
 import 'package:ok_multipl_poker/play_session/sevens_table_grid.dart';
 import 'package:ok_multipl_poker/style/my_button.dart';
 
@@ -283,73 +281,6 @@ void main() {
     testWidgets('上一個動作是出牌：不顯示「蓋牌」', (tester) async {
       await pumpSeat(tester, opponent, isCurrentTurn: false);
       expect(find.text('sevens.covered'), findsNothing);
-    });
-  });
-
-  group('結算（T12）', () {
-    // 分數：me 0、p2 13、p3 1、p4 5 → 名次 me、p3、p4、p2
-    final finished = SevensState(
-      participants: [
-        SevensPlayer(uid: 'me', name: 'Me', cards: const []),
-        SevensPlayer(uid: 'p2', name: 'P2', cards: const [], coveredCards: const ['C13']),
-        SevensPlayer(uid: 'p3', name: 'P3', cards: const [], coveredCards: const ['H1']),
-        SevensPlayer(uid: 'bot_1', name: 'Bot 1', cards: const [], coveredCards: const ['D2', 'S3'], isBot: true),
-      ],
-      seats: const ['me', 'p2', 'p3', 'bot_1'],
-      currentPlayerId: 'me',
-      starterId: 'me',
-      winner: 'me',
-      restartRequesters: const ['p2'],
-    );
-
-    late int restarts;
-    late int leaves;
-
-    Future<void> pumpPanel(WidgetTester tester) {
-      restarts = 0;
-      leaves = 0;
-      return pumpTable(
-        tester,
-        Center(
-          child: SevensResultPanel(
-            state: finished,
-            delegate: SevensDelegate(),
-            onRestart: () => restarts++,
-            onLeave: () => leaves++,
-          ),
-        ),
-      );
-    }
-
-    testWidgets('依名次每人一列，顯示分數，第一名標「贏」', (tester) async {
-      await pumpPanel(tester);
-      final rows = ['me', 'p3', 'bot_1', 'p2'].map((uid) => tester.getTopLeft(find.byKey(SevensResultPanel.rowKey(uid))).dy).toList();
-      expect(rows, orderedEquals(List.of(rows)..sort()), reason: '名次由上到下');
-      for (final (uid, score) in [('me', 0), ('p3', 1), ('bot_1', 5), ('p2', 13)]) {
-        expect(find.descendant(of: find.byKey(SevensResultPanel.rowKey(uid)), matching: find.text('$score')), findsOneWidget,
-            reason: '$uid $score 分');
-      }
-      expect(find.descendant(of: find.byKey(SevensResultPanel.rowKey('me')), matching: find.text('sevens.win')), findsOneWidget);
-      expect(find.text('sevens.win'), findsOneWidget);
-    });
-
-    testWidgets('翻開所有人的蓋牌', (tester) async {
-      await pumpPanel(tester);
-      for (final (uid, card) in [('p2', 'C13'), ('p3', 'H1'), ('bot_1', 'D2'), ('bot_1', 'S3')]) {
-        expect(
-          find.descendant(of: find.byKey(SevensResultPanel.rowKey(uid)), matching: find.byKey(SevensTableGrid.cardKey(card))),
-          findsOneWidget,
-          reason: '$uid 的 $card',
-        );
-      }
-    });
-
-    testWidgets('再來一局顯示已請求人數 / 真人數；按鈕送出重開與離開', (tester) async {
-      await pumpPanel(tester);
-      expect(find.textContaining('1/3'), findsOneWidget, reason: '3 位真人裡 1 位已請求');
-      await tester.tap(find.widgetWithText(MyButton, 'game.restart'));
-      await tester.tap(find.widgetWithText(MyButton, 'leave'));
-      expect((restarts, leaves), (1, 1));
     });
   });
 }

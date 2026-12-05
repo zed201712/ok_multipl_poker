@@ -108,7 +108,6 @@
 | `leave` | 放棄加入 | transaction：從 `participants` 與 `seats` 移除送出者並刪請求；送出者不在名單或房間不存在時只刪請求 |
 | `start_game` | 等待畫面的「開始」 | 房間還是 `open` → 改成 `playing`；刪除請求 |
 | `alive` | `sendAlivePing` | 只刪除請求 |
-| `end_room` | `endRoom` | 刪除房間文件，刪除請求，並停止處理本輪剩下的請求 |
 | `game_action` | 遊戲控制器 | 這裡不處理，見 [回合制同步](turn-based-sync.md) |
 
 **房主判斷加入**（`game` 是送出者想玩的遊戲，快速配對為 `null`）：
@@ -131,22 +130,16 @@
 - 畫面銷毀時只 `dispose` 控制器，不離開房間（開打時要帶著房間進遊戲桌）。
 
 ### 離開房間（leaveRoom）
-遊戲桌的離開按鈕呼叫遊戲控制器的 `leaveRoom` 後立刻導回 `/`（`big_two_board_widget.dart`、`poker_99_board_widget.dart`、`sevens_board_widget.dart`）。
+遊戲桌的離開按鈕（載入中畫面與[結算面板](result-panel.md)）呼叫遊戲控制器的 `leaveRoom` 後立刻導回 `/`（`big_two_board_widget.dart`、`poker_99_board_widget.dart`、`sevens_board_widget.dart`）。房間裡的其他人不受影響，留在結算畫面的人會看到他已離開。
 
 遊戲控制器的 `leaveRoom` 先停止監聽這個房間（`setRoomId(null)`，`gameStateStream` 變 `null`），再做下面的處理；之後不會再收到這個房間的更新。停止監聽是同步的，所以畫面不等 `leaveRoom` 完成就銷毀控制器也不會出錯。
 
 `leaveRoom(roomId)` 在一個 transaction 裡：
 - 房間不存在或自己不在名單裡 → 不做事。
-- 只剩自己 → 刪除房間。
+- 只剩自己 → 刪除房間（只刪房間文件，不刪 `requests`、`responses` 子集合）。
 - 還有其他人 → 把自己移出 `participants` 與 `seats`；自己是房主時同時把房主交給剩下的第一個人。
 - 不送 `leave` 請求給房主：房主換人後，寄給舊房主的請求沒有人會處理（requests 只讀 `managerUid == 自己`）。放棄加入是例外，見「配對：我該待哪間」，因為它必須排在加入請求之後處理。
 - 失敗時由遊戲控制器顯示錯誤（見 [錯誤訊息](error-messages.md)）。
-
-### 結束房間（endRoom）
-遊戲結束畫面上的按鈕呼叫 `endRoom` 後導回 `/`。`endRoom`：
-- 房間裡只有自己 → 直接刪除房間。
-- 還有其他人 → 送 `end_room` 請求，房主收到後刪除整個房間。任何參與者都能觸發，不檢查身分。
-- 刪除房間只刪房間文件，不刪 `requests`、`responses` 子集合。
 
 ### 房間存活與房主
 - **房主維護**：只看自己目前的房間（`setRoomId` 的那間）。自己是房主時，`updatedAt` 距今超過 30 秒就刪除房間；超過 15 秒就寫一次空更新刷新 `updatedAt`。在房間有變動時與每 5 秒各執行一次。

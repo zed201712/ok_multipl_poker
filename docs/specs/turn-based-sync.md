@@ -69,8 +69,9 @@
 
 ### 對外介面
 - `gameStateStream`：`BehaviorSubject`，初始值 `null`。遊戲畫面用它決定顯示載入中還是牌桌。
+  - 推出的狀態帶 `roomMemberIds`：房間目前 `participants` 的 uid，不寫進 `body`；房間成員變動時（例如有人離開）即使 `body` 沒變也會再推一次。[結算面板](result-panel.md)用它判斷誰已離開。單機模式為 `null`。
 - `setRoomId(roomId)`：進入一間房（遊戲桌帶房號進來時）。
-- `leaveRoom()` / `endRoom()`：轉呼叫房間控制器，失敗時顯示錯誤。行為見 [房間](room.md)。
+- `leaveRoom()`：轉呼叫房間控制器，失敗時顯示錯誤。行為見 [房間](room.md)。
 - `startGame()` / `sendGameAction()`：不在房間裡或送出失敗時顯示錯誤，不往外丟。
 - `isCurrentUserManager()`、`getCustomGameState()`。
 - `applyActionAs(playerId, name, payload)`：只有房主能用，以 `playerId` 的身分套用一個遊戲動作並寫回，處理方式與「遊戲動作」相同；不是房主或沒有目前狀態時不做事。接龍的房主用它替電腦玩家出牌。

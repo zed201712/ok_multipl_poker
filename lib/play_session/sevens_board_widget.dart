@@ -24,13 +24,27 @@ import '../style/my_button.dart';
 import '../widgets/game_table.dart';
 import '../widgets/player_avatar_widget.dart';
 import 'discard_pile_dialog.dart';
+import 'game_result_panel.dart';
 import 'opponent_seat.dart';
 import 'sevens_play_area.dart';
-import 'sevens_result_panel.dart';
 import 'turn_label.dart';
 
 /// The Sevens game: matching, the table with the four rows, the opponents
 /// around it, my hand and the results. See docs/specs/sevens-board.md.
+/// 接龍的結算列：既有名次、翻開的蓋牌、分數。見 docs/specs/sevens-board.md「結算與慶祝」。
+List<ResultRow> sevensResultRows(SevensState state, SevensDelegate delegate, Set<String>? roomMemberIds) => [
+      for (final (i, uid) in delegate.ranking(state).indexed)
+        if (state.participants.firstWhere((p) => p.uid == uid) case final player)
+          ResultRow(
+            uid: uid,
+            name: player.name,
+            rank: i + 1,
+            cards: player.coveredCards,
+            number: '${delegate.scoreOf(player)}',
+            left: hasLeft(uid, roomMemberIds, isBot: player.isBot),
+          ),
+    ];
+
 class SevensBoardWidget extends StatefulWidget {
   /// Same design resolution as Big Two.
   static const Size designSize = Size(896, 414);
@@ -176,11 +190,13 @@ class _SevensBoardWidgetState extends State<SevensBoardWidget> {
                           ? Center(
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: SevensResultPanel(
-                                  state: state,
-                                  delegate: _delegate,
+                                child: GameResultPanel(
+                                  rows: sevensResultRows(state, _delegate, gameState.roomMemberIds),
+                                  myId: _userId,
+                                  restartRequested: state.restartRequesters.length,
+                                  restartTotal: state.participants.where((p) => !p.isBot).length,
                                   onRestart: _gameController.restart,
-                                  onLeave: _onEnd,
+                                  onLeave: _onLeave,
                                 ),
                               ),
                             )
@@ -286,11 +302,6 @@ class _SevensBoardWidgetState extends State<SevensBoardWidget> {
 
   void _onLeave() {
     _gameController.leaveRoom();
-    GoRouter.of(context).go('/');
-  }
-
-  void _onEnd() {
-    _gameController.endRoom();
     GoRouter.of(context).go('/');
   }
 }

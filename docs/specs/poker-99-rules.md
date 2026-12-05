@@ -67,8 +67,8 @@ step = isReverse ? -1 : +1，從目前玩家的座位往 step 方向找
 - 手牌為空的玩家等同出局，輪到時直接跳過；因為每次出牌都會補牌，手牌只會在牌堆抽完後才變少。
 
 ### 勝負判定（`_checkEliminationAndWinner`）
-- 所有玩家手牌都空 → 全員獲勝：`winner` = 所有玩家名稱以 `, ` 連接。
-- 否則看「下一位玩家」：他還有手牌但 `getPlayableCards` 為空 → 他是輸家，`winner` = 其他所有玩家名稱以 `, ` 連接。
+- 所有玩家手牌都空 → 全員獲勝：`winner` = 所有玩家 uid 以 `, ` 連接。
+- 否則看「下一位玩家」：他還有手牌但 `getPlayableCards` 為空 → 他是輸家，`winner` = 其他所有玩家 uid 以 `, ` 連接。
 - 依據：`poker_99_delegate.dart:244-270`。
 - 只有一般牌（2、3、6–9、非黑桃 A）會不可出，所以輸家一定是手上全是這些牌且都會超過 99 的人。
 - `winner` 非 null 後，通用控制器把對局設為 finished（見 [turn-based-sync.md](turn-based-sync.md)）。
@@ -85,7 +85,7 @@ step = isReverse ? -1 : +1，從目前玩家的座位往 step 方向找
 | `lastPlayedHand` | 最後一次出的牌（一張） |
 | `lastPlayedById` | 最後出牌者 uid |
 | `lastAction` | 未使用，永遠是 `''` |
-| `winner` | 獲勝者名稱字串（多人以 `, ` 連接），null 表示進行中 |
+| `winner` | 獲勝者 uid（多人以 `, ` 連接），null 表示進行中 |
 | `currentScore` | 目前總點數 0–99 |
 | `restartRequesters` | 已請求重開的 uid |
 | `deckCards` | 未抽的牌堆 |
@@ -127,7 +127,6 @@ step = isReverse ? -1 : +1，從目前玩家的座位往 step 方向找
 ## 已知問題
 - `payload.value` 沒有驗證：只檢查 action 與牌相符，`increase`/`decrease` 直接加上呼叫端給的數值，例如出 2 卻送 `value: 50`、或 `decrease` 送正數都會被接受（`lib/game_internals/poker_99_delegate.dart:139-141`）。
 - `target` 沒有檢查目標不是自己；指定自己且有手牌時會再輪到自己（`lib/game_internals/poker_99_delegate.dart:149-151`、`lib/entities/poker_99_state.dart:94-97`）。
-- `winner` 存的是玩家名稱而非 uid，名稱重複時無法分辨；`getWinner` 也直接回傳這個字串（`lib/game_internals/poker_99_delegate.dart:248, 261-265`）。
 - `setErrorMessageService` 設定的 `_errorMessageService` 從未被使用，不合法出牌沒有任何錯誤訊息（`lib/game_internals/poker_99_delegate.dart:15, 73-75`）。
 - `otherPlayers` 用座位索引去取 `participants[offset]`，依賴 `participants` 與 `seats` 同順序（`lib/game_internals/poker_99_delegate.dart:69-70`）。
 - `lastAction`、`thinkingTimeLimit`、`isFirstTurn`、`uselessCards` 未使用（`lib/entities/poker_99_state.dart:18, 27, 29-30`）。

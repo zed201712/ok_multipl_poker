@@ -122,10 +122,6 @@ class FirestoreSevensController {
     await _gamePlayStrategy.leaveRoom();
   }
 
-  Future<void> endRoom() async {
-    await _gamePlayStrategy.endRoom();
-  }
-
   /// 請求重開；所有真人都請求後重新開局，電腦玩家不用請求。
   Future<void> restart() async {
     await _gamePlayStrategy.restart();

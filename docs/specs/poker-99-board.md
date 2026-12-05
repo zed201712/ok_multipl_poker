@@ -54,15 +54,13 @@
 
 ### 結算
 - 狀態由 playing 變為 finished 時：0.5 秒後顯示彩帶並播放 `congrats` 音效，2 秒後收起（`poker_99_board_widget.dart:101-103, 408-425`）。
-- finished 時右下浮出半透明面板（`poker_99_board_widget.dart:301-303, 431-458`）：
-  - 「贏家: {winner}\n重新開始: {已請求人數} / {總人數}」。
-  - 「重新開始」→ `restart()`；所有人都請求後重新發牌（見 [poker-99-rules.md](poker-99-rules.md)）。
-  - 「離開」→ `endRoom()` 並回到 `/`。
+- finished 時牌桌上顯示[結算面板](result-panel.md)。每列：
+  - 名次：`winner` 裡的人第 1，其他人第 2；順序照 `participants`。
+  - 牌：剩下的手牌；不顯示數字。
+  - 所有人都請求重開後重新發牌（見 [poker-99-rules.md](poker-99-rules.md)）。
 
 ## 已知問題
 - 慶祝彩帶與音效對所有人播放，包含輸家（`lib/play_session/poker_99_board_widget.dart:101-103`）。
 - 測試模式下把錯誤訊息寫進 `_debugTextController`，但這個控制器沒有顯示在畫面上，且 delegate 從不發出錯誤（`lib/play_session/poker_99_board_widget.dart:72-77`）。
-- 結算面板先用 `getParticipantByID(winner)` 找名稱，但 `winner` 存的是名稱字串，永遠找不到，實際靠 fallback 顯示原字串（`lib/play_session/poker_99_board_widget.dart:440`）。
-- 結算面板與載入中畫面的兩個「離開」按鈕文字相同，但一個呼叫 `endRoom()`、一個呼叫 `leaveRoom()`（`lib/play_session/poker_99_board_widget.dart:503-523`）。
 - `Poker99PlaySessionScreen._playerWon` 與 `_duringCelebration` 從未被觸發，外框的彩帶永遠不顯示（`lib/play_session/poker_99_play_session_screen.dart:100-119`）。
 - 單選是在 build 中用 `Future.microtask` 修正選取，會先以多選狀態渲染一幀（`lib/play_session/poker_99_board_widget.dart:250-254`）。

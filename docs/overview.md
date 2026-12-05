@@ -74,7 +74,7 @@ Flutter (Mobile/Web)、Provider、Firebase Firestore & Auth、Go Router、Easy L
 
 | 文件 | 說明 |
 |---|---|
-| [specs/room.md](specs/room.md) | 共用 rooms 集合、等待畫面、配對與搬家規則、房間請求、離開與結束房間 |
+| [specs/room.md](specs/room.md) | 共用 rooms 集合、等待畫面、配對與搬家規則、房間請求、離開房間 |
 | [adr/adr_001-shared-rooms-with-rank-merge.md](adr/adr_001-shared-rooms-with-rank-merge.md) | 三款遊戲共用一個 rooms 集合，同時開房用排序規則合併 |
 | [specs/turn-based-sync.md](specs/turn-based-sync.md) | 回合制遊戲在 Firestore 上的狀態同步通用機制 |
 | [specs/bot-mode.md](specs/bot-mode.md) | 單機（電腦玩家）模式與線上模式 |
@@ -87,6 +87,7 @@ Flutter (Mobile/Web)、Provider、Firebase Firestore & Auth、Go Router、Easy L
 | [specs/sevens-rules.md](specs/sevens-rules.md) | 接龍規則：能出的牌、出牌／蓋牌、回合、計分與名次 |
 | [specs/sevens-ai.md](specs/sevens-ai.md) | 接龍電腦玩家的出牌與蓋牌策略 |
 | [specs/sevens-board.md](specs/sevens-board.md) | 接龍對局畫面 |
+| [specs/result-panel.md](specs/result-panel.md) | 三款遊戲共用的結算面板：名次、自己優先、已離開的人 |
 | [specs/settings.md](specs/settings.md) | 設定、個人化、多國語言、License |
 | [specs/error-messages.md](specs/error-messages.md) | 錯誤訊息的顯示 |
 | [specs/debug-connection.md](specs/debug-connection.md) | debug build 的連線除錯視窗：Firestore 完整狀態與變動標示 |

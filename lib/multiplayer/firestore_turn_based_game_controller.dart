@@ -95,7 +95,8 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
 
     if (room.body.isNotEmpty) {
       try {
-        gameState = _parseGameState(room.body);
+        gameState = _parseGameState(room.body)
+            .copyWith(roomMemberIds: room.participants.map((p) => p.id).toSet());
         _gameStateController.add(gameState);
       } catch (e) {
         errorMessageService.showError("Failed to parse game state: $e");
@@ -210,17 +211,6 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
         await roomStateController.leaveRoom(roomId: roomId);
       } catch (e) {
         errorMessageService.showError("Failed to leave room: $e");
-      }
-    }
-  }
-
-  Future<void> endRoom() async {
-    final roomId = roomStateController.roomStateStream.value?.room?.roomId;
-    if (roomId != null) {
-      try {
-        await roomStateController.endRoom(roomId: roomId);
-      } catch (e) {
-        errorMessageService.showError("Failed to end room: $e");
       }
     }
   }

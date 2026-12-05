@@ -13,6 +13,7 @@ import 'package:ok_multipl_poker/play_session/show_only_card_area_widget.dart';
 import 'package:ok_multipl_poker/widgets/card_container.dart';
 import 'package:ok_multipl_poker/widgets/player_avatar_widget.dart';
 import 'package:ok_multipl_poker/widgets/game_table.dart';
+import 'game_result_panel.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ok_multipl_poker/entities/poker_99_state.dart';
@@ -32,6 +33,21 @@ import '../game_internals/card_suit.dart';
 import '../services/error_message_service.dart';
 import '../settings/settings.dart';
 import '../style/confetti.dart';
+
+/// 99 的結算列：winner 裡的人第 1、其他人第 2，剩下的手牌。見 docs/specs/poker-99-board.md「結算」。
+List<ResultRow> poker99ResultRows(Poker99State state, Set<String>? roomMemberIds) {
+  final winners = state.winner?.split(', ') ?? const [];
+  return [
+    for (final player in state.participants)
+      ResultRow(
+        uid: player.uid,
+        name: player.name,
+        rank: winners.contains(player.uid) ? 1 : 2,
+        cards: player.cards,
+        left: hasLeft(player.uid, roomMemberIds),
+      ),
+  ];
+}
 
 class Poker99BoardWidget extends StatefulWidget {
   // 定義設計解析度 (Design Resolution)
@@ -272,6 +288,26 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
                                   ],
                                 ),
                               ),
+
+                              if (gameState.gameStatus == GameStatus.finished)
+                                Positioned(
+                                  left: 104, top: 64, width: 688, height: 344,
+                                  child: GameTable(
+                                    child: Center(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: GameResultPanel(
+                                          rows: poker99ResultRows(poker99State, gameState.roomMemberIds),
+                                          myId: _userId,
+                                          restartRequested: poker99State.restartRequesters.length,
+                                          restartTotal: poker99State.participants.length,
+                                          onRestart: _gameController.restart,
+                                          onLeave: _onLeave,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -288,9 +324,6 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
                     ),
                   ]
               ),
-              floatingActionButton: gameState.gameStatus == GameStatus.finished
-                  ? _gameOverUI(gameState, poker99State)
-                  : null,
             ),
           );
         },
@@ -418,55 +451,18 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
     return !(state == null || state.gameStatus == GameStatus.matching);
   }
 
-  Widget _gameOverUI(TurnBasedGameState<Poker99State> gameState, Poker99State poker99State) {
-    return Container(
-        color: Colors.black54,
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'game.winner_status'.tr(args: [
-                gameState.customState.getParticipantByID(gameState.winner ?? "")?.name ?? gameState.winner ?? "",
-                poker99State.restartRequesters.length.toString(),
-                poker99State.participants.length.toString()
-              ]),
-              style: const TextStyle(color: Colors.white, fontSize: 24),
-              textAlign: TextAlign.center,
-            ),
-            MyButton(
-              onPressed: () {
-                _gameController.restart();
-              },
-              child: Text('game.restart'.tr()),
-            ),
-            SizedBox(height: 20),
-            _endButton()
-          ],
-        ),
-      );
-  }
-
   List<Widget> _buildOpponents(List<PokerPlayer> otherPlayers, Poker99State poker99State) {
     return otherPlayers.map((e)=>Poker99OpponentSeat(poker99State: poker99State, player: e)).toList();
   }
 
-  Widget _leaveButton() {
-    return MyButton.secondary(
-      onPressed: () {
-        _gameController.leaveRoom();
-        GoRouter.of(context).go('/');
-      },
-      child: Text('leave'.tr()),
-    );
+  void _onLeave() {
+    _gameController.leaveRoom();
+    GoRouter.of(context).go('/');
   }
 
-  Widget _endButton() {
+  Widget _leaveButton() {
     return MyButton.secondary(
-      onPressed: () {
-        _gameController.endRoom();
-        GoRouter.of(context).go('/');
-      },
+      onPressed: _onLeave,
       child: Text('leave'.tr()),
     );
   }

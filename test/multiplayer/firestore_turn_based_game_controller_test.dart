@@ -294,57 +294,19 @@ void main() {
       gameControllerP2.dispose();
     });
 
-    test('endRoom: single player ends room, deletes immediately', () async {
-      // Setup: a 1-player room
-      await seedRoom(store, 'r', ['p1'], state: 'open');
-      await setRoomAndWait(gameControllerP1);
+    test('有人離開：留下的人照樣收到遊戲狀態，房間成員少了他（docs/specs/result-panel.md「有人離開」）', () async {
+      await enterRoom();
+      await waitStreamPredicate(StreamPredicate(
+          predicate: (val) => val?.gameStatus == GameStatus.playing, reason: 'playing'));
+      expect(gameControllerP1.gameStateStream.value?.roomMemberIds, {'p1', 'p2'});
 
-      // Action: P1 ends the room
-      await gameControllerP1.endRoom();
+      await gameControllerP2.leaveRoom();
 
-      // Verification: Room should be deleted
-      await waitRoom((room) => room == null, 'Wait for room deletion');
-
-      gameControllerP1.dispose();
-      gameControllerP2.dispose();
-    });
-
-    test('endRoom: manager ends multiplayer room, notifies others and deletes', () async {
-      // Setup: a 2-player room still waiting (open), so no game start updates the room.
-      await enterRoom(state: 'open');
-      await waitRoom((room) => room?.participants.length == 2, 'Wait for P2 to join');
-
-      // Action: P1 (manager) ends the room
-      await gameControllerP1.endRoom();
-
-      // Verification: Room should be deleted for both
-      // P1 stream check
-      await waitRoom((room) => room == null, 'Wait for room deletion (P1)');
-
-      gameControllerP1.dispose();
-      gameControllerP2.dispose();
-    });
-
-    test('endRoom: non-manager cannot end room (if we had such restriction, but current implementation allows participant to trigger end request)', () async {
-      // NOTE: Current spec implementation in FirestoreRoomStateController.endRoom allows any user to call it.
-      // It sends a request. The Manager handles the request.
-      // If P2 (non-manager) calls endRoom(), they send 'end_room'. P1 (manager) receives it and should delete the room.
-
-      // Setup: a 2-player room still waiting (open)
-      await enterRoom(state: 'open');
-      await waitRoom((room) => room?.participants.length == 2, 'Wait for P2 to join');
-
-      // Action: P2 (non-manager) calls endRoom
-      await gameControllerP2.endRoom();
-
-      // Verification: Room should be deleted because Manager (P1) processes the request
-      // await waitStreamRoomPredicate(
-      //     StreamPredicate(predicate: (rooms) => rooms!.isEmpty, reason: 'Wait for room deletion initiated by P2')
-      // );
-
-      // Note: In real scenarios, P1 deletes the room. P2's controller will eventually see it.
-      // Since we check P1's stream (Manager) for emptiness, that confirms the deletion logic.
-      await waitRoom((room) => room == null, 'Wait for room deletion initiated by P2');
+      await waitStreamPredicate(StreamPredicate(
+          predicate: (val) => val != null && val.roomMemberIds?.length == 1, reason: 'p2 已不在房間成員裡'));
+      expect(gameControllerP1.gameStateStream.value?.roomMemberIds, {'p1'});
+      expect(gameControllerP1.gameStateStream.value?.customState.playerIds, containsAll(['p1', 'p2']),
+          reason: '牌局資料裡還有離開的人');
 
       gameControllerP1.dispose();
       gameControllerP2.dispose();

@@ -103,10 +103,6 @@ class FirestorePoker99Controller {
     await _gamePlayStrategy.leaveRoom();
   }
 
-  Future<void> endRoom() async {
-    await _gamePlayStrategy.endRoom();
-  }
-
   /// 發起重新開始遊戲的請求。
   /// 所有玩家都請求後，遊戲將會重置。
   Future<void> restart() async {

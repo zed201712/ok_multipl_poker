@@ -34,8 +34,9 @@
     "discard_pile": "捨て札",
     "matching_status": "マッチング中...\nプレイヤー: {}",
     "restart": "リスタート",
-    "winner_status": "勝者: {}\nリスタート: {} / {}",
-    "playing_now": "プレイ中"
+    "playing_now": "プレイ中",
+    "win": "勝ち",
+    "left": "退出済み"
   },
   "common": {
     "close": "閉じる"
@@ -54,7 +55,6 @@
     "covered": "伏せた",
     "no_playable": "出せるカードがありません。伏せるカードを選んでください",
     "points": "点",
-    "win": "勝ち",
     "my_covered": "伏せ {}｜{} 点",
     "my_covered_cards": "伏せたカード"
   }

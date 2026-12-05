@@ -57,9 +57,8 @@ class FirestoreRoomStateController {
   bool _evaluateAgain = false;
 
   // 房主依序處理請求
-  static const _roomActions = {'join', 'leave', 'start_game', 'alive', 'end_room'};
+  static const _roomActions = {'join', 'leave', 'start_game', 'alive'};
   final Set<String> _handledRequestIds = {};
-  final Set<String> _endedRoomIds = {};
   Future<void> _requestQueue = Future.value();
 
   FirestoreRoomStateController(
@@ -419,24 +418,6 @@ class FirestoreRoomStateController {
     });
   }
 
-  Future<void> endRoom({required String roomId}) async {
-    final userId = currentUserId;
-    if (userId == null) {
-      throw Exception('User not authenticated.');
-    }
-
-    final roomDoc = await _firestore.collection(_collectionName).doc(roomId).get();
-    if (!roomDoc.exists) return;
-    final room = Room.fromFirestore(roomDoc);
-
-    final otherParticipants = room.participants.where((p) => p.id != userId).toList();
-    if (otherParticipants.isNotEmpty) {
-      await sendRequest(roomId: roomId, body: {'action': 'end_room'});
-    } else {
-      await deleteRoom(roomId: roomId);
-    }
-  }
-
   // --- Manager Request Handling ---
 
   /// 房間請求由舊到新、一筆處理完才處理下一筆，見 docs/specs/room.md「房間請求」。
@@ -463,7 +444,6 @@ class FirestoreRoomStateController {
   }
 
   Future<void> _handleRoomRequest(RoomRequest request) async {
-    if (_endedRoomIds.contains(request.roomId)) return;
     switch (request.body['action']) {
       case 'join':
         await _approveJoinRequest(request);
@@ -472,11 +452,6 @@ class FirestoreRoomStateController {
       case 'start_game':
         await _handleStartRequest(request);
       case 'alive':
-        if (!request.isLocal) await deleteRequest(roomId: request.roomId, requestId: request.requestId);
-      case 'end_room':
-        _endedRoomIds.add(request.roomId);
-        await deleteRoom(roomId: request.roomId);
-        // Also attempt to delete the request, though it might not exist if it was a local loopback.
         if (!request.isLocal) await deleteRequest(roomId: request.roomId, requestId: request.requestId);
     }
   }

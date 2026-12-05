@@ -9,6 +9,7 @@ import 'package:ok_multipl_poker/play_session/big_two_board_card_area.dart';
 import 'package:ok_multipl_poker/play_session/opponent_seat.dart';
 import 'package:ok_multipl_poker/play_session/turn_label.dart';
 import 'package:ok_multipl_poker/widgets/game_table.dart';
+import 'game_result_panel.dart';
 import 'package:ok_multipl_poker/widgets/player_avatar_widget.dart';
 import 'package:provider/provider.dart';
 
@@ -30,6 +31,19 @@ import '../entities/big_two_player.dart';
 import '../services/error_message_service.dart';
 import '../settings/settings.dart';
 import '../style/confetti.dart';
+
+/// 大老二的結算列：贏家第 1、其他真人第 2，剩下的手牌與張數。見 docs/specs/big-two-board.md「結算與慶祝」。
+List<ResultRow> bigTwoResultRows(BigTwoState state, Set<String>? roomMemberIds) => [
+      for (final player in state.participants.where((p) => !p.isVirtualPlayer))
+        ResultRow(
+          uid: player.uid,
+          name: player.name,
+          rank: player.uid == state.winner ? 1 : 2,
+          cards: player.cards,
+          number: '${player.cards.length}',
+          left: hasLeft(player.uid, roomMemberIds),
+        ),
+    ];
 
 class BigTwoBoardWidget extends StatefulWidget {
   // 定義設計解析度 (Design Resolution)
@@ -250,6 +264,26 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
                                   ),
                                 ),
                               ),
+
+                              if (gameState.gameStatus == GameStatus.finished)
+                                Positioned(
+                                  left: 104, top: 64, width: 688, height: 344,
+                                  child: GameTable(
+                                    child: Center(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: GameResultPanel(
+                                          rows: bigTwoResultRows(bigTwoState, gameState.roomMemberIds),
+                                          myId: _userId,
+                                          restartRequested: bigTwoState.restartRequesters.length,
+                                          restartTotal: bigTwoState.participants.where((p) => !p.isVirtualPlayer).length,
+                                          onRestart: _gameController.restart,
+                                          onLeave: _onLeave,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -266,11 +300,6 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
                     ),
                   ]
               ),
-              // Use Overlay or a separate top-level Stack for overlays like "Winner" or Debug tools
-              // For now, simple overlays can be added here if needed, but keeping the main game logic inside the Grid.
-              floatingActionButton: gameState.gameStatus == GameStatus.finished
-                  ? _gameOverUI(gameState, bigTwoState)
-                  : null,
             ),
           );
         },
@@ -333,36 +362,6 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
     return !(bigTwoState == null || bigTwoState.gameStatus == GameStatus.matching);
   }
 
-  Widget _gameOverUI(TurnBasedGameState<BigTwoState> gameState, BigTwoState bigTwoState) {
-    return
-      Container(
-        color: Colors.black54,
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'game.winner_status'.tr(args: [
-                gameState.customState.getParticipantByID(gameState.winner ?? "")?.name ?? gameState.winner ?? "",
-                bigTwoState.restartRequesters.length.toString(),
-                bigTwoState.participants.length.toString()
-              ]),
-              style: const TextStyle(color: Colors.white, fontSize: 24),
-              textAlign: TextAlign.center,
-            ),
-            MyButton(
-              onPressed: () {
-                _gameController.restart();
-              },
-              child: Text('game.restart'.tr()),
-            ),
-            SizedBox(height: 20),
-            _endButton()
-          ],
-        ),
-      );
-  }
-
   Widget _buildTopOpponent(List<BigTwoPlayer> otherPlayers, BigTwoState bigTwoState) {
     final ordered = _getOrderedOpponents(otherPlayers);
     if (ordered.isNotEmpty) {
@@ -410,22 +409,14 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
     };
   }
 
-  Widget _leaveButton() {
-    return MyButton.secondary(
-      onPressed: () {
-        _gameController.leaveRoom();
-        GoRouter.of(context).go('/');
-      },
-      child: Text('leave'.tr()),
-    );
+  void _onLeave() {
+    _gameController.leaveRoom();
+    GoRouter.of(context).go('/');
   }
 
-  Widget _endButton() {
+  Widget _leaveButton() {
     return MyButton.secondary(
-      onPressed: () {
-        _gameController.endRoom();
-        GoRouter.of(context).go('/');
-      },
+      onPressed: _onLeave,
       child: Text('leave'.tr()),
     );
   }

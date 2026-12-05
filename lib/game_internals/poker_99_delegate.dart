@@ -252,7 +252,7 @@ class Poker99Delegate extends TurnBasedGameDelegate<Poker99State> {
     // 當所有人都出完手牌，則所有人獲勝
     final allPlayersOut = state.participants.every((p) => p.cards.isEmpty);
     if (allPlayersOut) {
-      final winners = state.participants.map((p) => p.name).join(', ');
+      final winners = state.participants.map((p) => p.uid).join(', ');
       return state.copyWith(winner: winners);
     }
 
@@ -264,10 +264,10 @@ class Poker99Delegate extends TurnBasedGameDelegate<Poker99State> {
       final playable =
           getPlayableCards(state, currentPlayer.cards.toPlayingCards());
       if (playable.isEmpty) {
-        // 此人為輸家，將所有其他玩家的名字設定到 winner
+        // 此人為輸家，將所有其他玩家的 uid 設定到 winner
         final winners = state.participants
             .where((p) => p.uid != state.currentPlayerId)
-            .map((p) => p.name)
+            .map((p) => p.uid)
             .join(', ');
         return state.copyWith(winner: winners);
       }

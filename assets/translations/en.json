@@ -34,8 +34,9 @@
     "discard_pile": "Discard Pile",
     "matching_status": "Matching...\nPlayers: {}",
     "restart": "Restart",
-    "winner_status": "Winner: {}\nRestart: {} / {}",
-    "playing_now": "Playing"
+    "playing_now": "Playing",
+    "win": "Win",
+    "left": "Left"
   },
   "common": {
     "close": "Close"
@@ -54,7 +55,6 @@
     "covered": "Covered",
     "no_playable": "No card to play, pick one to cover",
     "points": "pts",
-    "win": "Win",
     "my_covered": "Covered {} | {} pts",
     "my_covered_cards": "My covered cards"
   }
