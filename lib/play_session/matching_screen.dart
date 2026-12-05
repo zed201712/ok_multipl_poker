@@ -121,7 +121,10 @@ class _MatchingScreenState extends State<MatchingScreen> {
                     if (room == null)
                       const CircularProgressIndicator()
                     else ...[
-                      if (type != null) Text(gameName(type), style: const TextStyle(fontSize: 24)),
+                      if (room.quickMatch)
+                        Text('quick_match'.tr(), style: const TextStyle(fontSize: 24))
+                      else if (type != null)
+                        Text(gameName(type), style: const TextStyle(fontSize: 24)),
                       Text('game.matching_status'.tr(args: [room.participants.length.toString()]),
                           textAlign: TextAlign.center),
                       const SizedBox(height: 20),

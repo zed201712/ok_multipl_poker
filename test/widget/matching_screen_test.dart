@@ -60,6 +60,13 @@ void main() {
     await tearDownTree(tester);
   });
 
+  testWidgets('快速配對：開的是快速配對房 → 標題顯示快速配對，不顯示遊戲名', (tester) async {
+    await pumpMatching(tester, null);
+    expect(find.text('quick_match'), findsOneWidget);
+    expect(find.text('bigtwo'), findsNothing);
+    await tearDownTree(tester);
+  });
+
   testWidgets('房間開打 → 帶房號進那款遊戲的桌', (tester) async {
     await pumpMatching(tester, GameType.bigTwo);
     final room = (await tester.runAsync(() => store.collection('rooms').get()))!.docs.single;

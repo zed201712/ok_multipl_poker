@@ -4,7 +4,7 @@
 
 ## 相關檔案
 - `lib/main_menu/main_menu_screen.dart` — 主選單：快速配對、大老二、99、接龍，都導到等待畫面。
-- `lib/play_session/matching_screen.dart` — 共用的等待畫面：人數、遊戲名、開始、離開；開打時導到遊戲桌。
+- `lib/play_session/matching_screen.dart` — 共用的等待畫面：標題、人數、開始、離開；開打時導到遊戲桌。
 - `lib/router.dart` — `/match`（等待畫面）、`/play`（大老二）、`/poker99`、`/sevens`、`/settings` 路由。
 - `lib/multiplayer/matchmaking.dart` — 不碰 Firestore 的兩個判斷：「我該待哪間」與房主判斷加入。
 - `lib/multiplayer/firestore_room_state_controller.dart` — 房間的建立、配對、離開、結束、房主維護，以及請求／回應的讀寫與處理。
@@ -125,7 +125,7 @@
 - 加入和開始由同一個房主依序處理：先到的是開始，後到的加入就被拒；先到的是加入，那個人就在牌局裡。
 
 ### 等待畫面
-- 還沒有房間時顯示轉圈與「離開」；有房間後顯示遊戲名、`game.matching_status`（目前人數）、「開始」、「離開」。
+- 還沒有房間時顯示轉圈與「離開」；有房間後顯示標題、`game.matching_status`（目前人數）、「開始」、「離開」。標題：快速配對房（`quickMatch`）顯示 `quick_match`，指定遊戲房顯示遊戲名。
 - **開始**：房裡只有自己 → `leaveMatching()` 後導到那款遊戲的遊戲桌、不帶房號（單機局）；遊戲是房間的 `gameType`，還沒有房間時用想玩的遊戲。房裡 2 人以上 → `requestStart()` 送 `start_game`。
 - **離開**：`leaveMatching()` 後導回 `/`。`leaveMatching` 放棄還沒有結果的加入、對目前房間 `leaveRoom`、停止訂閱等待中的房間。
 - 畫面銷毀時只 `dispose` 控制器，不離開房間（開打時要帶著房間進遊戲桌）。
