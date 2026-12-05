@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:collection/collection.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:ok_multipl_poker/debug_connection/connection_snapshot.dart';
 import 'package:ok_multipl_poker/entities/sevens_player.dart';
 import 'package:ok_multipl_poker/entities/sevens_state.dart';
 import 'package:ok_multipl_poker/game_internals/sevens_delegate.dart';
@@ -23,6 +24,9 @@ class FirestoreSevensController {
   static const _botDelay = Duration(milliseconds: 300);
 
   late final Stream<TurnBasedGameState<SevensState>?> gameStateStream;
+
+  /// 除錯視窗看到的完整狀態，見 docs/specs/debug-connection.md。
+  Stream<ConnectionSnapshot> get connectionSnapshotStream => _gameController.connectionSnapshotStream;
 
   late final FirestoreTurnBasedGameController<SevensState> _gameController;
   final SevensDelegate _delegate;

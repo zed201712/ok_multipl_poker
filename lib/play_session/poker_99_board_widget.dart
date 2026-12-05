@@ -24,6 +24,7 @@ import 'package:ok_multipl_poker/style/my_button.dart';
 import 'package:ok_multipl_poker/play_session/selectable_player_hand_widget.dart';
 import 'package:ok_multipl_poker/play_session/turn_label.dart';
 import 'package:ok_multipl_poker/style/app_theme.dart';
+import '../debug_connection/connection_debug_overlay.dart';
 import '../audio/audio_controller.dart';
 import '../audio/sounds.dart';
 import '../entities/poker_player.dart';
@@ -138,7 +139,9 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>();
 
-    return ChangeNotifierProvider<CardPlayer>.value(
+    return ConnectionDebugLayer(
+        snapshots: _gameController.connectionSnapshotStream,
+        child: ChangeNotifierProvider<CardPlayer>.value(
       value: _player,
       child: StreamBuilder<TurnBasedGameState<Poker99State>?>(
         stream: _gameController.gameStateStream,
@@ -305,7 +308,7 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
           );
         },
       ),
-    );
+    ));
   }
 
   List<Widget> _buildActionButtons(Poker99State state, bool isMyTurn) {

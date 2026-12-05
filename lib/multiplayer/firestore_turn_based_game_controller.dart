@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:ok_multipl_poker/debug_connection/connection_snapshot.dart';
 import 'package:ok_multipl_poker/entities/room.dart';
 import 'package:ok_multipl_poker/entities/room_request.dart';
 import 'package:ok_multipl_poker/entities/room_state.dart';
@@ -40,6 +41,20 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
   }
 
   ValueStream<TurnBasedGameState<T>?> get gameStateStream => _gameStateController.stream;
+
+  /// 除錯視窗看到的完整狀態，見 docs/specs/debug-connection.md。
+  Stream<ConnectionSnapshot> get connectionSnapshotStream => Rx.combineLatest3(
+        roomStateController.roomsStream.startWith(const []),
+        roomStateController.roomStateStream,
+        gameStateStream,
+        (List<Room> rooms, RoomState? roomState, TurnBasedGameState<T>? gameState) => buildConnectionSnapshot(
+          uid: roomStateController.currentUserId,
+          collection: roomStateController.collectionName,
+          roomState: roomState,
+          rooms: rooms,
+          gameState: gameState?.toJson(_delegate),
+        ),
+      );
 
   bool isCurrentUserManager() {
     if (_currentRoom == null) return false;

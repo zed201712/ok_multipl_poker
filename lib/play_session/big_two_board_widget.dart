@@ -23,6 +23,7 @@ import 'package:ok_multipl_poker/multiplayer/game_status.dart';
 import 'package:ok_multipl_poker/style/my_button.dart';
 import 'package:ok_multipl_poker/play_session/selectable_player_hand_widget.dart';
 import 'package:ok_multipl_poker/play_session/debug_text_widget.dart';
+import '../debug_connection/connection_debug_overlay.dart';
 import '../audio/audio_controller.dart';
 import '../audio/sounds.dart';
 import '../entities/big_two_player.dart';
@@ -139,7 +140,9 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>(); // watch for changes
 
-    return ChangeNotifierProvider<CardPlayer>.value(
+    return ConnectionDebugLayer(
+        snapshots: _gameController.connectionSnapshotStream,
+        child: ChangeNotifierProvider<CardPlayer>.value(
       value: _player,
       child: StreamBuilder<TurnBasedGameState<BigTwoState>?>(
         stream: _gameController.gameStateStream,
@@ -287,7 +290,7 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
           );
         },
       ),
-    );
+    ));
   }
 
   // --- Helper Methods to map opponents to positions ---

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:ok_multipl_poker/debug_connection/connection_snapshot.dart';
 import 'package:ok_multipl_poker/entities/big_two_state.dart';
 import 'package:ok_multipl_poker/game_internals/playing_card.dart';
 import 'package:ok_multipl_poker/multiplayer/big_two_ai/big_two_ai.dart';
@@ -21,6 +22,9 @@ import 'game_status.dart';
 class FirestoreBigTwoController {
   /// 遊戲狀態的響應式數據流。
   late final Stream<TurnBasedGameState<BigTwoState>?> gameStateStream;
+
+  /// 除錯視窗看到的完整狀態，見 docs/specs/debug-connection.md。
+  Stream<ConnectionSnapshot> get connectionSnapshotStream => _gameController.connectionSnapshotStream;
 
   /// 底層的回合制遊戲控制器。
   late final FirestoreTurnBasedGameController<BigTwoState> _gameController;

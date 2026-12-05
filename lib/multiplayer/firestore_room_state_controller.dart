@@ -43,6 +43,7 @@ class FirestoreRoomStateController {
   ValueStream<RoomState?> get roomStateStream => _roomStateController.stream;
   ValueStream<String?> get userIdStream => _userIdController.stream;
   String? get currentUserId => _userIdController.value;
+  String get collectionName => _collectionName;
 
   // --- Public Methods ---
 

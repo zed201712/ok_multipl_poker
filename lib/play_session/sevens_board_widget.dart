@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../debug_connection/connection_debug_overlay.dart';
 import '../audio/audio_controller.dart';
 import '../audio/sounds.dart';
 import '../entities/sevens_player.dart';
@@ -114,7 +115,9 @@ class _SevensBoardWidgetState extends State<SevensBoardWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<TurnBasedGameState<SevensState>?>(
+    return ConnectionDebugLayer(
+        snapshots: _gameController.connectionSnapshotStream,
+        child: StreamBuilder<TurnBasedGameState<SevensState>?>(
       stream: _gameController.gameStateStream,
       builder: (context, snapshot) {
         final gameState = snapshot.data;
@@ -129,7 +132,7 @@ class _SevensBoardWidgetState extends State<SevensBoardWidget> {
         }
         return _gameUI(gameState);
       },
-    );
+    ));
   }
 
   Widget _gameUI(TurnBasedGameState<SevensState> gameState) {
