@@ -41,7 +41,6 @@ class _DemoRoomStateWidgetState extends State<DemoRoomStateWidget> {
     _roomController = FirestoreRoomStateController(
       FirebaseFirestore.instance,
       FirebaseAuth.instance,
-      'rooms',
       settingsController,
     );
 
@@ -135,7 +134,8 @@ class _DemoRoomStateWidgetState extends State<DemoRoomStateWidget> {
       const SnackBar(content: Text('Searching for a room...')),
     );
 
-    final roomId = await _roomController.matchRoom(
+    // 配對改在等待畫面做（docs/specs/room.md）；demo 只開房
+    final roomId = await _roomController.createRoom(
       title: _roomTitleController.text,
       maxPlayers: int.tryParse(_maxPlayersController.text) ?? 4,
       matchMode: 'casual',

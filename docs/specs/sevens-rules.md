@@ -84,7 +84,7 @@
 | `lastActionWasCover` | 這位玩家最近一個動作是蓋牌；畫面用來在座位上顯示「蓋牌」 |
 
 ### 控制器（接龍特有部分）
-- 線上配對最多 4 人；Firestore collection 為 `sevens_rooms`；回合同步、配對、離開見 [turn-based-sync.md](turn-based-sync.md)、[room.md](room.md)。
+- 線上配對最多 4 人；房間存在共用的 `rooms` 集合，`gameType` 為 `sevens`；回合同步、配對、離開見 [turn-based-sync.md](turn-based-sync.md)、[room.md](room.md)。
 - `playCard(card)` 送 `play_card`；`coverCard(card)` 送 `cover_card`；`restart()` 送重開請求。
 - 電腦玩家由誰驅動：
   - 單機：和大老二一樣，建立 3 個 `SevensAI`（`bot_1`–`bot_3`）透過 `BotContext` 驅動，見 [bot-mode.md](bot-mode.md)。

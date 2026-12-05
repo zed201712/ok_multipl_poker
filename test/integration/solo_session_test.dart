@@ -14,9 +14,11 @@ import 'package:ok_multipl_poker/multiplayer/turn_based_game_state.dart';
 import 'package:ok_multipl_poker/settings/persistence/memory_settings_persistence.dart';
 import 'package:ok_multipl_poker/settings/settings.dart';
 
+import '../multiplayer/seed_room.dart';
+
 /// 整合測試（控制器層，不經過 UI）：使用者一個人玩大老二（docs/specs/bot-mode.md「模式選擇」、room.md「離開房間」）。
 ///
-/// 照遊戲畫面的呼叫順序直接呼叫控制器（big_two_board_widget.dart：建立 → 按配對 → 等待中按開始
+/// 照遊戲畫面的呼叫順序直接呼叫控制器（等待畫面只有自己時按開始 → 遊戲桌沒帶房號：建立 → startGame
 /// → 出牌 → leaveRoom 不等完成就導回主選單並 dispose）。再進來時畫面重建，所以第二局用新的控制器。
 /// 自己的出牌也用機器人的選牌方法；Firebase 用 FakeFirebaseFirestore 與 MockFirebaseAuth。
 void main() {
@@ -41,7 +43,7 @@ void main() {
     // 第一局：打到有人贏
     final first = newSession(1, log);
     await first.open();
-    expect(first.latest?.gameStatus, GameStatus.playing, reason: '只有自己時按開始，應進入單機牌局\n${log.join('\n')}');
+    expect(first.latest?.gameStatus, GameStatus.playing, reason: '沒帶房號進遊戲桌，應進入單機牌局\n${log.join('\n')}');
     expect(first.latest!.customState.seats, contains(uid));
     while (await first.waitMyTurnOrFinished(uid)) {
       await first.takeTurn(uid);
@@ -53,7 +55,7 @@ void main() {
     first.close();
     await pumpEventQueue();
     first.expectNeverOverwritten();
-    expect((await store.collection('big_two_rooms').get()).docs, isEmpty, reason: '離開後不留線上房間');
+    expect((await store.collection('rooms').get()).docs, isEmpty, reason: '離開後不留線上房間');
 
     // 第二局：重新進入，新的控制器
     final second = newSession(2, log);
@@ -75,9 +77,10 @@ void main() {
     final log = <String>[];
     final session = newSession(3, log);
 
-    final roomId = await session.controller.matchRoom();
-    await session.waitUntil(() => session.latest?.gameStatus == GameStatus.matching, '配對後進入等待中');
-    final roomRef = store.collection('big_two_rooms').doc(roomId);
+    await seedRoom(store, 'r', [uid], state: 'open');
+    session.controller.joinRoom('r');
+    final roomRef = store.collection('rooms').doc('r');
+    await session.waitUntil(() => session.controller.participantCount() == 1, '進入只有自己的線上房間');
     final roomData = (await roomRef.get()).data()!;
     await session.controller.startGame();
     await pumpEventQueue();
@@ -113,10 +116,8 @@ class _Session {
 
   TurnBasedGameState<BigTwoState>? get latest => states.isEmpty ? null : states.last;
 
-  /// 按配對，等畫面顯示等待中（房間已送到）再按開始；之後等 Firestore 的事件（包含刪除房間）都送完。
+  /// 遊戲桌沒帶房號：直接開單機局；之後等 Firestore 的事件都送完。
   Future<void> open() async {
-    await controller.matchRoom();
-    await waitUntil(() => latest?.gameStatus == GameStatus.matching, '配對後進入等待中');
     await controller.startGame();
     await pumpEventQueue();
     await Future<void>.delayed(const Duration(milliseconds: 50));

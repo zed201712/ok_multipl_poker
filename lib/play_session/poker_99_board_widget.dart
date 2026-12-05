@@ -36,7 +36,10 @@ import '../style/confetti.dart';
 class Poker99BoardWidget extends StatefulWidget {
   // 定義設計解析度 (Design Resolution)
   static const Size designSize = Size(896, 414);
-  const Poker99BoardWidget({super.key});
+  const Poker99BoardWidget({super.key, this.roomId});
+
+  /// 已開打的線上房間；null 時開單機局，見 docs/specs/poker-99-board.md「進場與載入中」。
+  final String? roomId;
 
   @override
   State<Poker99BoardWidget> createState() => _Poker99BoardWidgetState();
@@ -60,7 +63,6 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
   bool _duringCelebration = false;
   GameStatus _previousGameStatus = GameStatus.idle;
 
-  _LocalMatchStatus _localMatchStatus = _LocalMatchStatus.idle;
 
   @override
   void initState() {
@@ -90,14 +92,6 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
     _gameStateStreamSubscription = _gameController.gameStateStream.listen((gameState) {
       final poker99State = gameState?.customState;
       if (poker99State == null) return;
-      if (mounted && _localMatchStatus == _LocalMatchStatus.waiting) {
-        setState(() {
-          _localMatchStatus = _LocalMatchStatus.inRoom;
-        });
-      }
-      else if (_isGameReadyState(gameState)) {
-        _localMatchStatus = _LocalMatchStatus.idle;
-      }
 
       if (_previousGameStatus == GameStatus.playing && gameState?.gameStatus == GameStatus.finished) {
         _playerWon();
@@ -113,6 +107,13 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
       final cards = myPlayerState.cards.map((c) => PlayingCard.fromString(c)).toList();
       _player.replaceWith(cards);
     });
+
+    final roomId = widget.roomId;
+    if (roomId != null) {
+      _gameController.joinRoom(roomId);
+    } else {
+      _gameController.startGame();
+    }
   }
 
   @override
@@ -122,17 +123,6 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
     _player.dispose();
     _gameStateStreamSubscription.cancel();
     super.dispose();
-  }
-
-  Future<void> _onMatchRoom() async {
-    setState(() {
-      _localMatchStatus = _LocalMatchStatus.waiting;
-    });
-    await _gameController.matchRoom();
-  }
-
-  Future<void> _onStartGame() async {
-    await _gameController.startGame();
   }
 
   @override
@@ -151,14 +141,11 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
           if (gameState == null || !_isGameReadyState(gameState)) {
             return Center(
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (_localMatchStatus == _LocalMatchStatus.idle)
-                    _buildMatchStatusIdleUI(),
-                  if (_localMatchStatus == _LocalMatchStatus.waiting)
-                    _buildMatchStatusWaitingUI(),
-                  if (_localMatchStatus == _LocalMatchStatus.inRoom)
-                    _buildRoomMatchingUI(),
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 20),
+                  _leaveButton(),
                 ],
               ),
             );
@@ -460,45 +447,6 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
       );
   }
 
-  Widget _buildMatchStatusIdleUI() {
-    return Column(
-      children: [
-        Text('ready'.tr()),
-        const SizedBox(height: 20),
-        MyButton(
-          onPressed: _onMatchRoom,
-          child: Text('match_room'.tr()),
-        ),
-        const SizedBox(height: 20),
-        _leaveButton(),
-      ],
-    );
-  }
-
-  Widget _buildMatchStatusWaitingUI() {
-    return Column(
-      children: [
-        Text('game.matching_status'.tr(args: [_gameController.participantCount().toString()])),
-        const CircularProgressIndicator(),
-      ],
-    );
-  }
-
-  Widget _buildRoomMatchingUI() {
-    return Column(
-      children: [
-        Text('game.matching_status'.tr(args: [_gameController.participantCount().toString()])),
-        const SizedBox(height: 20),
-        MyButton(
-          onPressed: _onStartGame,
-          child: Text('start'.tr()),
-        ),
-        const SizedBox(height: 20),
-        _leaveButton(),
-      ],
-    );
-  }
-
   List<Widget> _buildOpponents(List<PokerPlayer> otherPlayers, Poker99State poker99State) {
     return otherPlayers.map((e)=>Poker99OpponentSeat(poker99State: poker99State, player: e)).toList();
   }
@@ -506,7 +454,6 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
   Widget _leaveButton() {
     return MyButton.secondary(
       onPressed: () {
-        _localMatchStatus = _LocalMatchStatus.idle;
         _gameController.leaveRoom();
         GoRouter.of(context).go('/');
       },
@@ -517,7 +464,6 @@ class _Poker99BoardWidgetState extends State<Poker99BoardWidget> {
   Widget _endButton() {
     return MyButton.secondary(
       onPressed: () {
-        _localMatchStatus = _LocalMatchStatus.idle;
         _gameController.endRoom();
         GoRouter.of(context).go('/');
       },
@@ -601,8 +547,3 @@ class Poker99OpponentSeat extends StatelessWidget {
   }
 }
 
-enum _LocalMatchStatus {
-  idle,
-  waiting,
-  inRoom,
-}

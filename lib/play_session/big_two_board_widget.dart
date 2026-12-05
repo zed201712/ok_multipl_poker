@@ -35,7 +35,10 @@ class BigTwoBoardWidget extends StatefulWidget {
   // 定義設計解析度 (Design Resolution)
   // 選擇一個較為修長的比例以適應現代手機，例如 iPhone 11 Pro Max / Pixel 的邏輯解析度範圍
   static const Size designSize = Size(896, 414);
-  const BigTwoBoardWidget({super.key});
+  const BigTwoBoardWidget({super.key, this.roomId});
+
+  /// 已開打的線上房間；null 時開單機局，見 docs/specs/big-two-board.md「進場與載入中」。
+  final String? roomId;
 
   @override
   State<BigTwoBoardWidget> createState() => _BigTwoBoardWidgetState();
@@ -59,8 +62,6 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
   bool _duringCelebration = false;
   late DateTime _startOfPlay;
   GameStatus _previousGameStatus = GameStatus.idle;
-
-  _LocalMatchStatus _localMatchStatus = _LocalMatchStatus.idle;
 
   @override
   void initState() {
@@ -90,14 +91,6 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
     _gameStateStreamSubscription = _gameController.gameStateStream.listen((gameState) {
       final bigTwoState = gameState?.customState;
       if (bigTwoState == null) return;
-      if (mounted && _localMatchStatus == _LocalMatchStatus.waiting) {
-        setState(() {
-          _localMatchStatus = _LocalMatchStatus.inRoom;
-        });
-      }
-      else if (_isGameReadyState(gameState)) {
-        _localMatchStatus = _LocalMatchStatus.idle;
-      }
 
       if (_previousGameStatus == GameStatus.playing && gameState?.gameStatus == GameStatus.finished) {
         _playerWon();
@@ -113,6 +106,13 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
       final sortedCards = _bigTwoManager.sortCardsByRank(myPlayerState.cards.map((c) => PlayingCard.fromString(c)).toList());;
       _player.replaceWith(sortedCards);
     });
+
+    final roomId = widget.roomId;
+    if (roomId != null) {
+      _gameController.joinRoom(roomId);
+    } else {
+      _gameController.startGame();
+    }
   }
 
   @override
@@ -124,18 +124,6 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
     super.dispose();
   }
   
-  Future<void> _onMatchRoom() async {
-    setState(() {
-      _localMatchStatus = _LocalMatchStatus.waiting;
-    });
-    await _gameController.matchRoom();
-    // matchRoom 完成後，Stream 應會更新狀態
-  }
-
-  Future<void> _onStartGame() async {
-    await _gameController.startGame();
-  }
-
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>(); // watch for changes
@@ -149,18 +137,15 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
         builder: (context, snapshot) {
           final gameState = snapshot.data;
 
-          // 若無狀態或不在遊戲中，顯示配對介面
+          // 若無狀態或不在遊戲中，顯示載入中
           if (gameState == null || !_isGameReadyState(gameState)) {
             return Center(
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (_localMatchStatus == _LocalMatchStatus.idle)
-                    _buildMatchStatusIdleUI(),
-                  if (_localMatchStatus == _LocalMatchStatus.waiting)
-                    _buildMatchStatusWaitingUI(),
-                  if (_localMatchStatus == _LocalMatchStatus.inRoom)
-                    _buildRoomMatchingUI(),
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 20),
+                  _leaveButton(),
                 ],
               ),
             );
@@ -378,45 +363,6 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
       );
   }
 
-  Widget _buildMatchStatusIdleUI() {
-    return Column(
-      children: [
-        Text('ready'.tr()),
-        const SizedBox(height: 20),
-        MyButton(
-          onPressed: _onMatchRoom,
-          child: Text('match_room'.tr()),
-        ),
-        const SizedBox(height: 20),
-        _leaveButton(),
-      ],
-    );
-  }
-
-  Widget _buildMatchStatusWaitingUI() {
-    return Column(
-        children: [
-          Text('game.matching_status'.tr(args: [_gameController.participantCount().toString()])),
-          const CircularProgressIndicator(),
-        ],
-    );
-  }
-
-  Widget _buildRoomMatchingUI() {
-    return Column(
-      children: [
-        Text('game.matching_status'.tr(args: [_gameController.participantCount().toString()])),
-        const SizedBox(height: 20),
-        MyButton(
-          onPressed: _onStartGame,
-          child: Text('start'.tr()),
-        ),
-        const SizedBox(height: 20),
-        _leaveButton(),
-      ],
-    );
-  }
-
   Widget _buildTopOpponent(List<BigTwoPlayer> otherPlayers, BigTwoState bigTwoState) {
     final ordered = _getOrderedOpponents(otherPlayers);
     if (ordered.isNotEmpty) {
@@ -467,7 +413,6 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
   Widget _leaveButton() {
     return MyButton.secondary(
       onPressed: () {
-        _localMatchStatus = _LocalMatchStatus.idle;
         _gameController.leaveRoom();
         GoRouter.of(context).go('/');
       },
@@ -478,7 +423,6 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
   Widget _endButton() {
     return MyButton.secondary(
       onPressed: () {
-        _localMatchStatus = _LocalMatchStatus.idle;
         _gameController.endRoom();
         GoRouter.of(context).go('/');
       },
@@ -594,9 +538,4 @@ class _BigTwoBoardWidgetState extends State<BigTwoBoardWidget> {
       },
     );
   }
-}
-enum _LocalMatchStatus {
-  idle,        // 尚未按配對
-  waiting,    // 已送出配對請求，等待 Firestore
-  inRoom,      // 已有 BigTwoState
 }

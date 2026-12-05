@@ -1,10 +1,10 @@
 {
   "play": "開始遊戲",
+  "quick_match": "快速配對",
   "settings": "設定",
   "music": "音樂",
   "sound": "音效",
   "matching": "配對中...",
-  "ready": "準備開始",
   "theme": "主題",
   "language": "語言",
   "reset_progress": "重置進度",
@@ -13,7 +13,6 @@
   "license": "授權資訊",
   "back": "返回",
   "start": "開始",
-  "match_room": "配對房間",
   "your_turn": "輪到你了",
   "patterns": {
     "single": "單張",

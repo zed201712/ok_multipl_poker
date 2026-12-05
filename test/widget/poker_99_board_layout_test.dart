@@ -11,7 +11,6 @@ import 'package:ok_multipl_poker/play_session/poker_99_board_widget.dart';
 import 'package:ok_multipl_poker/settings/persistence/memory_settings_persistence.dart';
 import 'package:ok_multipl_poker/settings/settings.dart';
 import 'package:ok_multipl_poker/style/app_theme.dart';
-import 'package:ok_multipl_poker/style/my_button.dart';
 import 'package:ok_multipl_poker/style/palette.dart';
 import 'package:provider/provider.dart';
 
@@ -43,13 +42,7 @@ void main() {
       ),
     ));
     await tester.pump();
-
-    // 配對房間
-    await tester.tap(find.byType(MyButton).first);
-    await _settle(tester);
-
-    // 開始（只有自己一人時進單機牌局）
-    await tester.tap(find.byType(MyButton).first);
+    // 沒帶房號 → 直接開單機牌局
     await _settle(tester);
 
     final cards = find.byType(PlayingCardImageWidget);

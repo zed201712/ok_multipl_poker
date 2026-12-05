@@ -1,10 +1,10 @@
 {
   "play": "プレイ",
+  "quick_match": "クイックマッチ",
   "settings": "設定",
   "music": "音楽",
   "sound": "効果音",
   "matching": "マッチング中...",
-  "ready": "準備完了",
   "theme": "テーマ",
   "language": "言語",
   "reset_progress": "進行状況をリセット",
@@ -13,7 +13,6 @@
   "license": "ライセンス",
   "back": "戻る",
   "start": "開始",
-  "match_room": "マッチルーム",
   "your_turn": "あなたの番",
   "patterns": {
     "single": "シングル",

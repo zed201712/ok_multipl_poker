@@ -13,6 +13,8 @@ import 'package:ok_multipl_poker/settings/persistence/memory_settings_persistenc
 import 'package:ok_multipl_poker/settings/settings.dart';
 import 'package:ok_multipl_poker/test/stream_asserter.dart';
 
+import 'seed_room.dart';
+
 void main() {
   group('FirestoreTurnBasedGameController with Mock Controller', () {
     final delegate = TicTacToeDelegate();
@@ -24,14 +26,11 @@ void main() {
     late SettingsController p1Settings;
     late SettingsController p2Settings;
 
-    final p1Name = 'PlayerOne';
-    final p2Name = 'PlayerTwo';
-
     setUp(() {
       print("____________\nsetUp");
       store = FakeFirebaseFirestore();
-      authP1 = MockFirebaseAuth();
-      authP2 = MockFirebaseAuth();
+      authP1 = MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'p1'));
+      authP2 = MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'p2'));
 
       p1Settings = SettingsController(store: MemoryOnlySettingsPersistence());
       p2Settings = SettingsController(store: MemoryOnlySettingsPersistence());
@@ -39,7 +38,6 @@ void main() {
         store: store,
         auth: authP1,
         delegate: delegate,
-        collectionName: 'rooms',
         settingsController: p1Settings,
       );
 
@@ -47,7 +45,6 @@ void main() {
         store: store,
         auth: authP2,
         delegate: delegate,
-        collectionName: 'rooms',
         settingsController: p2Settings,
       );
     });
@@ -63,18 +60,34 @@ void main() {
       print("wait ${streamPredicate.reason}, cost time: ${DateTime.now().difference(start).inMilliseconds} ms");
     }
 
-    Future<void> waitStreamRoomPredicate(StreamPredicate<List<Room>?> streamPredicate) async {
-      final start = DateTime.now();
-      await StreamAsserter<List<Room>?>(
-        gameControllerP1.roomStateController.roomsStream,
-        [
-          streamPredicate,
-        ],
-      ).expectWait(timeout: Duration(seconds: 1));
-      print("wait ${streamPredicate.reason}, cost time: ${DateTime.now().difference(start).inMilliseconds} ms");
+    /// 房間文件；被刪除時為 null。
+    Future<Room?> roomDoc() async {
+      final doc = await store.collection('rooms').doc('r').get();
+      return doc.exists ? Room.fromFirestore(doc) : null;
     }
 
-    test('full game flow: match, start, play, and leave', () async {
+    Future<void> waitRoom(bool Function(Room? room) predicate, String reason) async {
+      final end = DateTime.now().add(const Duration(seconds: 1));
+      while (!predicate(await roomDoc())) {
+        if (DateTime.now().isAfter(end)) fail('等不到：$reason');
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    }
+
+    /// 進房並等控制器收到房間。
+    Future<void> setRoomAndWait(FirestoreTurnBasedGameController<TicTacToeState> controller) async {
+      controller.setRoomId('r');
+      await controller.roomStateController.roomStateStream.firstWhere((s) => s?.room != null);
+    }
+
+    /// 配對在等待畫面完成；兩人帶著房號進入同一間房（docs/specs/room.md「進入點」）。
+    Future<void> enterRoom({String state = 'playing'}) async {
+      await seedRoom(store, 'r', ['p1', 'p2'], state: state);
+      await setRoomAndWait(gameControllerP1);
+      await setRoomAndWait(gameControllerP2);
+    }
+
+    test('full game flow: enter, start, play, and leave', () async {
       final start = DateTime.now();
 
       // 驗證玩家一的遊戲狀態流
@@ -83,8 +96,7 @@ void main() {
           [
             // 初始 null 狀態
             StreamPredicate(predicate: (val) => val == null, reason: 'Should be null'),
-            // 成功加入房間，等待其他玩家
-            StreamPredicate(predicate: (val) => val?.gameStatus == GameStatus.matching, reason: 'matching'),
+            // 房主開局
             StreamPredicate(predicate: (val) => val?.gameStatus == GameStatus.playing, reason: 'playing'),
             // 驗證玩家一的狀態更新：遊戲開始
             // StreamPredicate(
@@ -112,14 +124,7 @@ void main() {
         ],
       );
 
-      // 玩家一配對房間
-      final p1MatchFuture = gameControllerP1.matchAndJoinRoom(maxPlayers: 2, randomizeSeats: false);
-      final roomId = await p1MatchFuture;
-      expect(roomId, isNotEmpty);
-
-      // 玩家二配對同一房間
-      final p2MatchFuture = gameControllerP2.matchAndJoinRoom(maxPlayers: 2);
-      expect(await p2MatchFuture, roomId);
+      await enterRoom();
 
       await waitStreamPredicate(
         StreamPredicate(predicate: (val) => (val?.gameStatus == GameStatus.playing), reason: 'playing'),
@@ -132,11 +137,7 @@ void main() {
       // 玩家二離開房間
       await gameControllerP2.leaveRoom();
 
-      await waitStreamRoomPredicate(
-          StreamPredicate(predicate: (val) => (val?.firstOrNull?.participants.length ?? 2) < 2, reason: 'leaveRoom')
-      );
-      final participantsCount = gameControllerP1.roomStateController.roomsStream.value.firstOrNull?.participants.length;
-      expect((participantsCount ?? -1), 1);
+      await waitRoom((room) => room?.participants.length == 1, 'leaveRoom');
 
       final p1Assert = await p1Expectation.expectWait(timeout: Duration(seconds: 1));
       final p2Assert = await p2Expectation.expectWait(timeout: Duration(seconds: 1));
@@ -151,10 +152,6 @@ void main() {
     });
 
     test('game restart flow', () async {
-      // 先完成一個遊戲
-      await gameControllerP1.matchAndJoinRoom(maxPlayers: 2, randomizeSeats: false);
-      await gameControllerP2.matchAndJoinRoom(maxPlayers: 2);
-
       final start = DateTime.now();
 
       // 驗證玩家一的遊戲狀態流
@@ -163,8 +160,6 @@ void main() {
         [
           // 初始 null 狀態
           StreamPredicate(predicate: (val) => val == null, reason: 'Should be null'),
-          // 成功加入房間，等待其他玩家
-          StreamPredicate(predicate: (val) => val?.gameStatus == GameStatus.matching, reason: 'matching'),
           // 驗證棋盤
           StreamPredicate(predicate: (val) => val?.customState.board[0] == 'X', reason: 'board[0]'),
           StreamPredicate(predicate: (val) => val?.customState.board[1] == 'O', reason: 'board[1]'),
@@ -183,6 +178,7 @@ void main() {
           //print(data?.customState.restartRequesters ?? 'nil');
         }
       );
+      await enterRoom();
 
       await waitStreamPredicate(
         StreamPredicate(predicate: (val) => (val?.gameStatus == GameStatus.playing), reason: 'playing'),
@@ -239,70 +235,19 @@ void main() {
       gameControllerP2.dispose();
     });
 
-    test('matchAndJoinRoom: creates new room for first player and joins for second', () async {
-      await p1Settings.initializationFinished;
-      await p2Settings.initializationFinished;
-      p1Settings.setPlayerName(p1Name);
-      p2Settings.setPlayerName(p2Name);
-      // 1. Player 1 matches and should create a new room.
-      final roomId = await gameControllerP1.matchAndJoinRoom(maxPlayers: 2);
-      expect(roomId, isNotEmpty);
-
-      // Wait for the room to appear in the stream for P1
-      await waitStreamRoomPredicate(
-        StreamPredicate(
-          predicate: (rooms) => rooms != null && rooms.isNotEmpty && rooms.first.roomId == roomId,
-          reason: 'P1 creates a room'
-        )
-      );
-
-      var room = gameControllerP1.roomStateController.roomsStream.value.first;
-      expect(room.participants.length, 1);
-      expect(room.participants.first.id, authP1.currentUser!.uid);
-      expect(room.participants.first.name, p1Name);
-      expect(room.managerUid, authP1.currentUser!.uid);
-
-      // 2. Player 2 matches and should join the existing room.
-      final p2RoomId = await gameControllerP2.matchAndJoinRoom(maxPlayers: 2);
-      expect(p2RoomId, roomId);
-
-      // Wait for P2 to appear in the participants list
-      await waitStreamRoomPredicate(
-        StreamPredicate(
-          predicate: (rooms) => rooms!.first.participants.length == 2,
-          reason: 'P2 joins the room'
-        )
-      );
-
-      room = gameControllerP1.roomStateController.roomsStream.value.first;
-      expect(room.participants.length, 2);
-      expect(room.participants.any((p) => p.id == authP2.currentUser!.uid && p.name == p2Name), isTrue);
-
-      gameControllerP1.dispose();
-      gameControllerP2.dispose();
-    });
-
     test('leaveRoom: non-manager leaves', () async {
-      // Setup: Create and join a 2-player room
-      await gameControllerP1.matchAndJoinRoom(maxPlayers: 2);
-      await gameControllerP2.matchAndJoinRoom(maxPlayers: 2);
-      await waitStreamRoomPredicate(
-        StreamPredicate(predicate: (rooms) => rooms!.first.participants.length == 2, reason: 'Wait for P2 to join')
-      );
-      
+      // Setup: a 2-player room
+      await enterRoom();
       final p1Uid = authP1.currentUser!.uid;
-      var room = gameControllerP1.roomStateController.roomsStream.value.first;
-      expect(room.managerUid, p1Uid); // P1 is the manager
+      expect((await roomDoc())!.managerUid, p1Uid); // P1 is the manager
 
       // Action: P2 (non-manager) leaves
       await gameControllerP2.leaveRoom();
 
       // Verification
-      await waitStreamRoomPredicate(
-        StreamPredicate(predicate: (rooms) => rooms!.first.participants.length == 1, reason: 'Wait for P2 to leave')
-      );
+      await waitRoom((room) => room?.participants.length == 1, 'Wait for P2 to leave');
 
-      room = gameControllerP1.roomStateController.roomsStream.value.first;
+      final room = (await roomDoc())!;
       expect(room.participants.length, 1);
       expect(room.participants.first.id, p1Uid);
       expect(room.managerUid, p1Uid); // Manager should not change
@@ -312,30 +257,20 @@ void main() {
     });
 
     test('leaveRoom: manager leaves with successor', () async {
-      // Setup: Create and join a 2-player room
-      await gameControllerP1.matchAndJoinRoom(maxPlayers: 2);
-      await gameControllerP2.matchAndJoinRoom(maxPlayers: 2);
-      await waitStreamRoomPredicate(
-        StreamPredicate(predicate: (rooms) => rooms!.first.participants.length == 2, reason: 'Wait for P2 to join')
-      );
-
+      // Setup: a 2-player room
+      await enterRoom();
       final p1Uid = authP1.currentUser!.uid;
       final p2Uid = authP2.currentUser!.uid;
-      var room = gameControllerP1.roomStateController.roomsStream.value.first;
-      expect(room.managerUid, p1Uid); // P1 is the manager
+      expect((await roomDoc())!.managerUid, p1Uid); // P1 is the manager
 
       // Action: P1 (manager) leaves
       await gameControllerP1.leaveRoom();
       
       // Verification: P2 should become the new manager
-      await waitStreamRoomPredicate(
-        StreamPredicate(
-          predicate: (rooms) => rooms!.first.managerUid == p2Uid && rooms.first.participants.length == 1, 
-          reason: 'Wait for manager handover and P1 leave'
-        )
-      );
+      await waitRoom((room) => room?.managerUid == p2Uid && room?.participants.length == 1,
+          'Wait for manager handover and P1 leave');
 
-      room = gameControllerP1.roomStateController.roomsStream.value.first;
+      final room = (await roomDoc())!;
       expect(room.participants.length, 1);
       expect(room.participants.first.id, p2Uid);
       expect(room.managerUid, p2Uid); // P2 is the new manager
@@ -345,76 +280,46 @@ void main() {
     });
 
     test('leaveRoom: last player leaves, deleting the room', () async {
-      // Setup: Create a 1-player room
-      final roomId = await gameControllerP1.matchAndJoinRoom(maxPlayers: 2);
-      await waitStreamRoomPredicate(
-        StreamPredicate(predicate: (rooms) => rooms!.isNotEmpty, reason: 'Wait for room creation')
-      );
-
-      var rooms = gameControllerP1.roomStateController.roomsStream.value;
-      expect(rooms.length, 1);
-      expect(rooms.first.roomId, roomId);
+      // Setup: a 1-player room
+      await seedRoom(store, 'r', ['p1'], state: 'open');
+      await setRoomAndWait(gameControllerP1);
 
       // Action: The last player leaves
       await gameControllerP1.leaveRoom();
 
       // Verification: The room should be deleted
-      await waitStreamRoomPredicate(
-        StreamPredicate(predicate: (rooms) => rooms!.isEmpty, reason: 'Wait for room deletion')
-      );
-
-      rooms = gameControllerP1.roomStateController.roomsStream.value;
-      expect(rooms, isEmpty);
+      await waitRoom((room) => room == null, 'Wait for room deletion');
 
       gameControllerP1.dispose();
       gameControllerP2.dispose();
     });
 
     test('endRoom: single player ends room, deletes immediately', () async {
-      // Setup: Create a 1-player room
-      final roomId = await gameControllerP1.matchAndJoinRoom(maxPlayers: 2);
-      await waitStreamRoomPredicate(
-          StreamPredicate(predicate: (rooms) => rooms!.isNotEmpty && rooms.first.roomId == roomId, reason: 'Wait for room creation')
-      );
+      // Setup: a 1-player room
+      await seedRoom(store, 'r', ['p1'], state: 'open');
+      await setRoomAndWait(gameControllerP1);
 
       // Action: P1 ends the room
       await gameControllerP1.endRoom();
 
       // Verification: Room should be deleted
-      await waitStreamRoomPredicate(
-          StreamPredicate(predicate: (rooms) => rooms!.isEmpty, reason: 'Wait for room deletion')
-      );
-
-      final rooms = gameControllerP1.roomStateController.roomsStream.value;
-      expect(rooms, isEmpty);
+      await waitRoom((room) => room == null, 'Wait for room deletion');
 
       gameControllerP1.dispose();
       gameControllerP2.dispose();
     });
 
     test('endRoom: manager ends multiplayer room, notifies others and deletes', () async {
-      // Setup: Create and join a 2-player room, setting maxPlayers to 3 to prevent auto-start logic from firing
-      // This isolates the endRoom testing from game start logic which updates the room.
-      await gameControllerP1.matchAndJoinRoom(maxPlayers: 3);
-      await waitStreamRoomPredicate(
-          StreamPredicate(predicate: (rooms) => rooms!.first.participants.length == 1, reason: 'Wait for P1 to join')
-      );
-      await gameControllerP2.matchAndJoinRoom(maxPlayers: 3);
-      await waitStreamRoomPredicate(
-          StreamPredicate(predicate: (rooms) => rooms!.first.participants.length == 2, reason: 'Wait for P2 to join')
-      );
+      // Setup: a 2-player room still waiting (open), so no game start updates the room.
+      await enterRoom(state: 'open');
+      await waitRoom((room) => room?.participants.length == 2, 'Wait for P2 to join');
 
       // Action: P1 (manager) ends the room
       await gameControllerP1.endRoom();
 
       // Verification: Room should be deleted for both
       // P1 stream check
-      await waitStreamRoomPredicate(
-          StreamPredicate(predicate: (rooms) => rooms!.isEmpty, reason: 'Wait for room deletion (P1)')
-      );
-
-      final rooms = gameControllerP1.roomStateController.roomsStream.value;
-      expect(rooms, isEmpty);
+      await waitRoom((room) => room == null, 'Wait for room deletion (P1)');
 
       gameControllerP1.dispose();
       gameControllerP2.dispose();
@@ -425,15 +330,9 @@ void main() {
       // It sends a request. The Manager handles the request.
       // If P2 (non-manager) calls endRoom(), they send 'end_room'. P1 (manager) receives it and should delete the room.
 
-      // Setup: Create and join a 2-player room, maxPlayers 3 to prevent auto-start conflict
-      await gameControllerP1.matchAndJoinRoom(maxPlayers: 3);
-      await waitStreamRoomPredicate(
-          StreamPredicate(predicate: (rooms) => rooms!.first.participants.length == 1, reason: 'Wait for P1 to join')
-      );
-      await gameControllerP2.matchAndJoinRoom(maxPlayers: 3);
-      await waitStreamRoomPredicate(
-          StreamPredicate(predicate: (rooms) => rooms!.first.participants.length == 2, reason: 'Wait for P2 to join')
-      );
+      // Setup: a 2-player room still waiting (open)
+      await enterRoom(state: 'open');
+      await waitRoom((room) => room?.participants.length == 2, 'Wait for P2 to join');
 
       // Action: P2 (non-manager) calls endRoom
       await gameControllerP2.endRoom();
@@ -445,12 +344,7 @@ void main() {
 
       // Note: In real scenarios, P1 deletes the room. P2's controller will eventually see it.
       // Since we check P1's stream (Manager) for emptiness, that confirms the deletion logic.
-      await waitStreamRoomPredicate(
-          StreamPredicate(predicate: (rooms) => rooms!.isEmpty, reason: 'Wait for room deletion initiated by P2')
-      );
-
-      final rooms = gameControllerP1.roomStateController.roomsStream.value;
-      expect(rooms, isEmpty);
+      await waitRoom((room) => room == null, 'Wait for room deletion initiated by P2');
 
       gameControllerP1.dispose();
       gameControllerP2.dispose();

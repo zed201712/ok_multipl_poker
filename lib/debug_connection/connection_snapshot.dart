@@ -70,7 +70,7 @@ ConnectionSnapshot buildConnectionSnapshot({
     '遊戲狀態': gameState == null ? {} : flattenJson(gameState),
     'requests': flattenJson({for (final r in roomState?.requests ?? const []) r.requestId: r.toJson()}),
     'responses': flattenJson({for (final r in roomState?.responses ?? const []) r.responseId: r.toJson()}),
-    '公開房間清單': flattenJson({for (final r in rooms) r.roomId: _withoutBody(r)}),
+    '等待中的房間': flattenJson({for (final r in rooms) r.roomId: _withoutBody(r)}),
   });
 }
 

@@ -101,7 +101,7 @@ step = isReverse ? -1 : +1，從目前玩家的座位往 step 方向找
 **`Poker99PlayPayload`**：`cards`（出的牌，只看第一張）、`action`（`Poker99Action`，序列化為 `Increase`/`Decrease`/`Skip`/`Reverse`/`Target`/`SetToZero`/`SetTo99`）、`value`（加減量，預設 0）、`targetPlayerId`（`target` 時使用，預設 `''`）。
 
 ### 控制器（Poker 99 特有部分）
-- Firestore collection：`poker_99_rooms`（`firestore_poker_99_controller.dart:46`）。
+- 房間存在共用的 `rooms` 集合，`gameType` 為 `poker_99`（見 [room.md](room.md)）。
 - 線上配對最多 6 人；只有自己一人時 `startGame` 會改用 2 個電腦玩家 `bot_1`、`bot_2`（頭像 1、2）開單機局（`firestore_poker_99_controller.dart:51-68, 114-122`）。策略切換與 BotContext 見 [bot-mode.md](bot-mode.md)。
 - 輪到某 bot 或對局結束時，才把狀態交給該 bot（`firestore_poker_99_controller.dart:80-87`）。
 - `playCards(payload)` 送出 `play_cards` 行動。

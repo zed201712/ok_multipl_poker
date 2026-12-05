@@ -135,7 +135,7 @@
 
 ### 控制器（大老二特有部分）
 - 線上配對最多 4 人。
-- Firestore collection 為 `big_two_rooms`；回合同步、配對、離開見 [turn-based-sync.md](turn-based-sync.md)、[room.md](room.md)。
+- 房間存在共用的 `rooms` 集合，`gameType` 為 `big_two`；回合同步、配對、離開見 [turn-based-sync.md](turn-based-sync.md)、[room.md](room.md)。
 - `playCards(cards)` 送 `play_cards`（牌轉成字串代碼）；`passTurn()` 送 `pass_turn`；`restart()` 送重開請求。
 - 建立 3 個電腦玩家 `bot_1`–`bot_3`（名稱 `Bot 1`–`Bot 3`、頭像 1–3），只在單機模式使用；輪到某個 bot 或遊戲結束時把狀態交給它，策略見 [big-two-ai.md](big-two-ai.md)。
 - `startGame()`：房間人數 ≤ 1 時離開線上房間、改用單機模式，見 [bot-mode.md](bot-mode.md)。

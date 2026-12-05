@@ -26,7 +26,10 @@ import 'big_two_board_widget.dart';
 /// 外部控制按鈕（如設定和返回），並處理遊戲的生命週期，
 /// 例如開始遊戲、獲勝時的慶祝動畫，以及與 Firestore 的同步（如果可用）。
 class PlaySessionScreen extends StatefulWidget {
-  const PlaySessionScreen({super.key});
+  const PlaySessionScreen({super.key, this.roomId});
+
+  /// 路由的 `?room=`；null 時開單機局。
+  final String? roomId;
 
   @override
   State<PlaySessionScreen> createState() => _PlaySessionScreenState();
@@ -60,8 +63,8 @@ class _PlaySessionScreenState extends State<PlaySessionScreen> {
                     Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Expanded(
-                          child: BigTwoBoardWidget(),
+                        Expanded(
+                          child: BigTwoBoardWidget(roomId: widget.roomId),
                         ),
                         // const Spacer(),
                         // const BoardWidget(),

@@ -1,10 +1,10 @@
 # 接龍對局畫面
 
-路由 `/sevens` 的畫面：配對、對局中的牌桌與四列接龍、圍坐的對手、自己的手牌與蓋牌，以及結束時的結算。玩家座位、牌桌、頭像沿用大老二；桌面、出牌、蓋牌、結算依 `explain/images/接龍/接龍-提案.png`。規則見 [sevens-rules.md](sevens-rules.md)。
+路由 `/sevens` 的畫面：載入中、對局中的牌桌與四列接龍、圍坐的對手、自己的手牌與蓋牌，以及結束時的結算。玩家座位、牌桌、頭像沿用大老二；桌面、出牌、蓋牌、結算依 `explain/images/接龍/接龍-提案.png`。規則見 [sevens-rules.md](sevens-rules.md)。
 
 ## 相關檔案
 - `lib/play_session/sevens_play_session_screen.dart` — 外框：背景圖、`SevensBoardWidget`、右下設定按鈕
-- `lib/play_session/sevens_board_widget.dart` — 配對介面、對局版面、出牌／蓋牌操作、結算面板、慶祝效果
+- `lib/play_session/sevens_board_widget.dart` — 進房／單機開局、載入中畫面、對局版面、出牌／蓋牌操作、結算面板、慶祝效果
 - `lib/play_session/sevens_play_area.dart` — 牌桌內的內容：四列接龍、提示橫幅、「蓋牌」按鈕、手牌與選牌
 - `lib/play_session/sevens_table_grid.dart` — 桌面中央的四列接龍與出牌動畫
 - `lib/play_session/sevens_result_panel.dart` — 結算面板
@@ -14,9 +14,9 @@
 
 ## 行為
 
-### 外框與配對
-- 外框（背景圖、30% 黑色遮罩、右下齒輪 push `/settings`）與配對介面（idle → waiting → inRoom、開始、離開）和大老二相同，見 [big-two-board.md](big-two-board.md#配對介面)。只有自己一人按「開始」時改開電腦對戰，見 [bot-mode.md](bot-mode.md)。
-- 主選單有「接龍」按鈕，`go('/sevens')`。
+### 外框與進場
+- 外框（背景圖、30% 黑色遮罩、右下齒輪 push `/settings`）與進場、載入中畫面和大老二相同，見 [big-two-board.md](big-two-board.md#進場與載入中)；另外自己不在牌局的玩家裡時也顯示載入中畫面。
+- 主選單有「接龍」按鈕，導到等待畫面 `/match?game=sevens`（見 [room.md](room.md)）。
 
 ### 對局版面
 設計解析度、牌桌、對手座位、自己的頭像與「輪到你了」的位置都和大老二相同（見 [big-two-board.md](big-two-board.md#對局版面)），只有牌桌內容不同：

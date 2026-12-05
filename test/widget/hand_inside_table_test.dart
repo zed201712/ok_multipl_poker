@@ -29,7 +29,7 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-/// 開一局單機牌局（配對 → 開始），回傳之後由呼叫者檢查版面。
+/// 開一局單機牌局（遊戲桌沒帶房號就直接開單機局），回傳之後由呼叫者檢查版面。
 Future<void> _startSoloGame(WidgetTester tester, Widget board) async {
   tester.view.physicalSize = BigTwoBoardWidget.designSize;
   tester.view.devicePixelRatio = 1;
@@ -47,9 +47,6 @@ Future<void> _startSoloGame(WidgetTester tester, Widget board) async {
     child: MaterialApp(theme: buildAppTheme(palette), home: board),
   ));
   await tester.pump();
-  await tester.tap(find.byType(MyButton).first); // 配對房間
-  await _settle(tester);
-  await tester.tap(find.byType(MyButton).first); // 開始
   await _settle(tester);
 }
 

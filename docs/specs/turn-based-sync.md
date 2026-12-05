@@ -16,7 +16,7 @@
 
 ```json
 {
-  "gameStatus": "matching | playing | finished | idle",
+  "gameStatus": "playing | finished | idle",
   "currentPlayerId": "uid 或 null",
   "winner": "字串或 null",
   "customState": { ...由 delegate.stateToJson 產生... }
@@ -37,38 +37,39 @@
 
 ### 狀態轉換
 ```
-(body 空) ──房主──> matching ──人數到 maxPlayers 或收到 start_game──> playing ──getWinner 非 null──> finished
-                                                                        ^                                  │
-                                                                        └─── game_action 後 getWinner 為 null ┘
+(body 空，房間 state = playing) ──房主──> playing ──getWinner 非 null──> finished
+                                             ^                                  │
+                                             └─── game_action 後 getWinner 為 null ┘
 ```
-`idle` 只會出現在解析失敗的 fallback 或 `TurnBasedGameState` 預設值，房主不會主動寫入。
+- 等待中（房間 `state == 'open'`）`body` 一律為空；何時開打由房間決定（人滿或 `start_game`），見 [房間](room.md)「房間請求」。
+- `GameStatus.matching` 仍在列舉裡，但線上不會再寫入。
+- `idle` 只會出現在解析失敗的 fallback 或 `TurnBasedGameState` 預設值，房主不會主動寫入。
 
-### 房間更新時（`_onRoomStateChanged`，`firestore_turn_based_game_controller.dart:73-113`）
+### 房間更新時（`_onRoomStateChanged`，`firestore_turn_based_game_controller.dart`）
+遊戲桌帶著房號進來時呼叫 `setRoomId(roomId)`，之後每次房間更新：
 1. 沒有房間 → `gameStateStream` 推 `null`。
 2. `body` 有內容 → 解析後推到 `gameStateStream`；解析失敗 → 顯示錯誤（見 [錯誤訊息](error-messages.md)）並推 `null`。
 3. `body` 為空：
-   - 房主 → 用 `initializeGame` 產生狀態，以 `matching` 寫回 `body`，本次結束（等下一次房間更新再往下走）。
-   - 非房主 → 推 `null`。
-4. 以下只有房主執行：
-   - 狀態為 `matching`、`participants.length >= maxPlayers` 且 maxPlayers > 0 → 直接開局（不需要請求）。這裡的 maxPlayers 是本機 `matchAndJoinRoom` 傳入的值，由遊戲決定：大老二 4、Poker 99 6。
-   - 否則依序處理 `RoomState.requests`。
+   - 房主且房間 `state == 'playing'` → 開局（見下方「開局」），本次結束。
+   - 其他 → 推 `null`。
+4. 以下只有房主執行：處理 `RoomState.requests` 裡的 `game_action`。
 
 ### 遊戲請求
 非房主透過 `sendRequest` 寫請求文件；房主自己送的請求走本地處理，不寫 Firestore（見 [房間](room.md) 的「房間請求」）。
 
-| 呼叫 | 送出的 `body` | 房主處理（`:115-186`） |
+| 呼叫 | 送出的 `body` | 誰處理 |
 |---|---|---|
-| `startGame()` | `{action: 'start_game'}` | 只在 `matching` 時開局 |
-| `sendGameAction(name, payload)` | `{action: 'game_action', name, payload}` | 有目前狀態時交給 delegate |
+| `startGame()` | `{action: 'start_game'}` | 房間控制器的房主：房間還是 `open` 就改成 `playing`，見 [房間](room.md) |
+| `sendGameAction(name, payload)` | `{action: 'game_action', name, payload}` | 這裡的房主：有目前狀態時交給 delegate |
 
-- **開局**（`_handleStartGame`，`:132-155`）：重新 `initializeGame`，寫入 `gameStatus: playing`、`currentPlayerId`、`winner: null`。若是人數到齊自動開局，順便刪掉所有尚未處理的 `start_game` 請求。
-- **遊戲動作**（`_handleGameAction`，`:157-186`）：`processAction` → 依 `getWinner` 決定 `finished` 或 `playing` → 一次寫入 `body` 與 `maxPlayers = participants.length`。把 `maxPlayers` 改成目前人數，讓 `matchRoom` 不再把這個房間當成有空位。
-- 處理完的非本地請求一律刪除（`:128`）。
+- **開局**（`_handleStartGame`）：`initializeGame`，寫入 `gameStatus: playing`、`currentPlayerId`、`winner: null`。
+- **遊戲動作**（`_handleGameAction`）：`processAction` → 依 `getWinner` 決定 `finished` 或 `playing` → 一次寫入 `body` 與 `maxPlayers = participants.length`。
+- 只刪除處理完的非本地 `game_action` 請求；其他請求留給房間控制器。
 - 重新開局走 `game_action`，名稱是 `request_restart`（`online_multiplayer_strategy.dart:27`），何時真正重開由 delegate 決定。
 
 ### 對外介面
-- `gameStateStream`：`BehaviorSubject`，初始值 `null`。遊戲畫面用它決定顯示配對介面還是牌桌。
-- `matchAndJoinRoom(maxPlayers, randomizeSeats = true)`：記住 maxPlayers 後呼叫房間配對；失敗時顯示錯誤並往外丟。
+- `gameStateStream`：`BehaviorSubject`，初始值 `null`。遊戲畫面用它決定顯示載入中還是牌桌。
+- `setRoomId(roomId)`：進入一間房（遊戲桌帶房號進來時）。
 - `leaveRoom()` / `endRoom()`：轉呼叫房間控制器，失敗時顯示錯誤。行為見 [房間](room.md)。
 - `startGame()` / `sendGameAction()`：不在房間裡或送出失敗時顯示錯誤，不往外丟。
 - `isCurrentUserManager()`、`getCustomGameState()`。
@@ -78,9 +79,5 @@
 
 ## 已知問題
 - `TurnBasedGameState.copyWith` 以 `winner ?? this.winner` 合併（`turn_based_game_state.dart:38`），無法把 `winner` 清成 `null`。重開局後 `gameStatus` 會回到 `playing`，但頂層 `winner` 仍是上一局的值（`firestore_turn_based_game_controller.dart:172-176`）。
-- `_processRequests` 會刪除所有非本地請求，包含由房間控制器負責的 `join`、`leave`、`alive`、`end_room`（`firestore_turn_based_game_controller.dart:128`）。目前沒有出事，是因為房間控制器在同一次更新裡先同步開始處理（`firestore_room_state_controller.dart:91-92`），而 `gameStateStream` 的監聽者是非同步收到的；處理順序一改，請求就會遺失。
 - 請求在刪除完成前若又收到一次房間更新（例如房主剛寫回 `body`），同一個請求會被再處理一次（`:115-129`），能不能擋下重複動作要看 delegate。
 - `_handleGameAction` 沒有捕捉 `processAction` 或 `payload` 型別轉換的例外（`:158-167`），例外會在串流監聽裡拋出，而請求不會被刪除。
-- `_handleStartGame` 忽略傳入的 `room` 參數，改讀串流目前的值（`:132-134`）。
-- 開局時沒有更新 `maxPlayers`，要到第一個 `game_action` 才改（`:183`）。在這之前人數未滿上限的房間仍會被其他人配對加入，而新加入者不在 `customState` 裡。
-- 線上 maxPlayers 寫死 6（`online_multiplayer_strategy.dart:13`），所以只有 6 人到齊才會自動開局；大老二控制器的註解寫 4 人（`firestore_big_two_controller.dart:94`）。

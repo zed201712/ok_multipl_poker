@@ -1,12 +1,11 @@
 {
   "play": "Play",
+  "quick_match": "Quick Match",
   "settings": "Settings",
   "music": "Music",
   "sound": "Sound",
   "matching": "Matching...",
-  "ready": "Ready to start",
   "start": "Start",
-  "match_room": "Match Room",
   "theme": "Theme",
   "language": "Language",
   "reset_progress": "Reset progress",

@@ -1,24 +1,36 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:collection/collection.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:uuid/uuid.dart';
+import '../entities/game_type.dart';
+import '../entities/participant_info.dart';
 import '../entities/room.dart';
 import '../entities/room_request.dart';
 import '../entities/room_response.dart';
 import '../entities/room_state.dart';
 import '../settings/settings.dart';
+import 'matchmaking.dart';
 
 /// Manages all Firestore operations related to room state, requests, and responses.
 class FirestoreRoomStateController {
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
-  final String _collectionName;
+  static const String _collectionName = 'rooms';
   final SettingsController _settingsController;
 
+  /// 房主維護與配對判斷的間隔。
+  final Duration _tick;
+
+  /// 加入請求多久沒結果就放棄，見 docs/specs/room.md「配對：我該待哪間」。
+  final Duration _joinTimeout;
+  final Random _random;
+
   /// Defines how long a room is considered active without an update.
-  static const Duration _aliveTime = Duration(seconds: 30);
+  static const Duration _aliveTime = aliveTime;
 
   // Grace period between each participant's attempt to take over the manager role.
   static const Duration _managerTakeoverTimeout = Duration(seconds: 3);
@@ -29,16 +41,43 @@ class FirestoreRoomStateController {
   final _userIdController = BehaviorSubject<String?>.seeded(null);
 
   // Internal subscriptions to Firestore streams
-  StreamSubscription<List<Room>>? _roomsSubscription;
   StreamSubscription<RoomState>? _roomStateSubscription;
   StreamSubscription? _dutiesSubscription;
+  String? _roomId;
 
-  FirestoreRoomStateController(this._firestore, this._auth, this._collectionName, this._settingsController) {
+  // 配對狀態
+  bool _matching = false;
+  GameType? _wish;
+  StreamSubscription<List<Room>>? _lobbySubscription;
+  ({String roomId, DateTime since})? _pendingJoin;
+  final Map<String, Timestamp?> _skipped = {};
+  final Set<String> _left = {};
+  bool _creating = false;
+  bool _evaluating = false;
+  bool _evaluateAgain = false;
+
+  // 房主依序處理請求
+  static const _roomActions = {'join', 'leave', 'start_game', 'alive', 'end_room'};
+  final Set<String> _handledRequestIds = {};
+  final Set<String> _endedRoomIds = {};
+  Future<void> _requestQueue = Future.value();
+
+  FirestoreRoomStateController(
+    this._firestore,
+    this._auth,
+    this._settingsController, {
+    Duration tick = const Duration(seconds: 5),
+    Duration joinTimeout = const Duration(seconds: 5),
+    Random? random,
+  })  : _tick = tick,
+        _joinTimeout = joinTimeout,
+        _random = random ?? Random() {
     _initializeUser();
   }
 
   // --- Public Streams & Properties ---
 
+  /// 等待中（`state == open`）的房間；只在配對時有內容。
   ValueStream<List<Room>> get roomsStream => _roomsController.stream;
   ValueStream<RoomState?> get roomStateStream => _roomStateController.stream;
   ValueStream<String?> get userIdStream => _userIdController.stream;
@@ -49,13 +88,12 @@ class FirestoreRoomStateController {
 
   Future<void> _initializeUser() async {
     await _signInAnonymously();
-    _listenToRooms();
+    _evaluateMatching(); // 登入前送到的等待列表，登入後才能判斷
 
     // Add a periodic check to ensure manager duties are performed reliably.
-    _dutiesSubscription = Stream.periodic(const Duration(seconds: 5)).listen((_) {
-      if (_roomsController.hasValue) {
-        _performManagerDuties(_roomsController.value);
-      }
+    _dutiesSubscription = Stream.periodic(_tick).listen((_) {
+      _performManagerDuties();
+      _evaluateMatching();
     });
   }
 
@@ -66,6 +104,7 @@ class FirestoreRoomStateController {
   }
 
   void setRoomId(String? roomId) {
+    _roomId = roomId;
     _roomStateSubscription?.cancel();
     if (roomId == null || roomId.isEmpty) {
       _roomStateController.add(null);
@@ -91,13 +130,17 @@ class FirestoreRoomStateController {
   void _handleRoomStateStream(RoomState roomState) {
     _roomStateController.add(roomState);
     _managerRequestHandler(roomState);
-    if (roomState.room != null) {
-      _handleManagerTakeover(roomState.room!);
+    final room = roomState.room;
+    if (room != null) {
+      _handleManagerTakeover(room);
+      _performManagerDuties();
+      if (_matching && room.state == 'playing') _onMyRoomPlaying(room);
     }
   }
 
   void dispose() {
-    _roomsSubscription?.cancel();
+    _matching = false;
+    _lobbySubscription?.cancel();
     _roomStateSubscription?.cancel();
     _dutiesSubscription?.cancel();
     _roomsController.close();
@@ -107,30 +150,18 @@ class FirestoreRoomStateController {
 
   // --- Room Lifecycle & Management ---
 
-  void _listenToRooms() {
-    _roomsSubscription = _firestore
-        .collection(_collectionName)
-        .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) => Room.fromFirestore(doc)).toList())
-        .listen((rooms) {
-      _roomsController.add(rooms);
-      // Perform duties immediately on change for responsiveness.
-      _performManagerDuties(rooms);
-    });
-  }
+  /// 只維護自己目前的房間，見 docs/specs/room.md「房間存活與房主」。
+  void _performManagerDuties() {
+    final room = _roomStateController.value?.room;
+    if (currentUserId == null || room == null) return;
 
-  void _performManagerDuties(List<Room> rooms) {
-    if (currentUserId == null) return;
+    if (room.managerUid == currentUserId && room.updatedAt != null) {
+      final sinceUpdate = DateTime.now().difference(room.updatedAt!.toDate());
 
-    for (final room in rooms) {
-      if (room.managerUid == currentUserId && room.updatedAt != null) {
-        final sinceUpdate = DateTime.now().difference(room.updatedAt!.toDate());
-
-        if (sinceUpdate > _aliveTime) {
-          deleteRoom(roomId: room.roomId);
-        } else if (sinceUpdate.inSeconds > _aliveTime.inSeconds * 0.5) {
-          updateRoom(roomId: room.roomId, data: {});
-        }
+      if (sinceUpdate > _aliveTime) {
+        deleteRoom(roomId: room.roomId);
+      } else if (sinceUpdate.inSeconds > _aliveTime.inSeconds * 0.5) {
+        updateRoom(roomId: room.roomId, data: {});
       }
     }
   }
@@ -142,6 +173,8 @@ class FirestoreRoomStateController {
     required String matchMode,
     required String visibility,
     required bool randomizeSeats,
+    String gameType = '',
+    bool quickMatch = false,
   }) async {
     final creatorUid = currentUserId;
     if (creatorUid == null) {
@@ -164,6 +197,8 @@ class FirestoreRoomStateController {
       'matchMode': matchMode,
       'visibility': visibility,
       'randomizeSeats': randomizeSeats,
+      'gameType': gameType,
+      'quickMatch': quickMatch,
       'participants': [
         {
           'id': creatorUid,
@@ -192,82 +227,196 @@ class FirestoreRoomStateController {
     await _firestore.collection(_collectionName).doc(roomId).delete();
   }
 
-  Future<String> matchRoom({
-    required String title,
-    required int maxPlayers,
-    required String matchMode,
-    required String visibility,
-    required bool randomizeSeats,
-  }) async {
-    await _signInAnonymously();
-    if (currentUserId == null) {
-      throw Exception('User not authenticated.');
-    }
+  // --- Matching（docs/specs/room.md「配對：我該待哪間」） ---
 
-    final querySnapshot = await _firestore
+  /// 開始配對：訂閱等待中的房間，依「我該待哪間」自動找房、搬家、開房。[wish] 為 null 是快速配對。
+  void startMatching(GameType? wish) {
+    _wish = wish;
+    _matching = true;
+    _lobbySubscription = _firestore
         .collection(_collectionName)
         .where('state', isEqualTo: 'open')
-        .where('visibility', isEqualTo: 'public')
-        .get();
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) => Room.fromFirestore(doc)).toList())
+        .listen((rooms) {
+      _roomsController.add(rooms);
+      _evaluateMatching();
+    });
+  }
 
-    final availableRooms = querySnapshot.docs.where((doc) {
-      final room = Room.fromFirestore(doc);
-      if (room.updatedAt == null) return true;
-      final isActive = DateTime.now().difference(room.updatedAt!.toDate()) <= _aliveTime;
-      return isActive && room.participants.length < room.maxPlayers;
-    }).toList();
-    final myActiveRooms = querySnapshot.docs.where((doc) {
-      final room = Room.fromFirestore(doc);
-      if (room.updatedAt == null) return true;
-      final isActive = DateTime.now().difference(room.updatedAt!.toDate()) <= _aliveTime;
-      return isActive && room.participants.any((p) => p.id == currentUserId);
-    }).toList();
-
-    //resume
-    if (myActiveRooms.firstOrNull != null) {
-      final roomToJoin = Room.fromFirestore(myActiveRooms.first);
-      setRoomId(roomToJoin.roomId);
-      return roomToJoin.roomId;
-    }
-    else if (availableRooms.isNotEmpty) {
-      final roomToJoin = Room.fromFirestore(availableRooms.first);
-      final playerName = _settingsController.playerName.value;
-      final avatarNumber = _settingsController.playerAvatarNumber.value;
-      await sendRequest(roomId: roomToJoin.roomId, managerUid: roomToJoin.managerUid, body: {
-        'action': 'join',
-        'name': playerName,
-        'avatarNumber': avatarNumber,
-      });
-      setRoomId(roomToJoin.roomId);
-      return roomToJoin.roomId;
-    } else {
-      String roomId = await createRoom(
-          title: title, maxPlayers: maxPlayers, matchMode: matchMode, visibility: visibility, randomizeSeats: randomizeSeats);
-      setRoomId(roomId);
-      return roomId;
+  /// 離開等待：放棄還沒有結果的加入、離開自己在名單裡的房、停止訂閱。
+  Future<void> leaveMatching() async {
+    final uid = currentUserId;
+    final pending = _pendingJoin;
+    final roomIds = {
+      if (_roomId != null) _roomId!,
+      for (final r in _roomsController.valueOrNull ?? <Room>[])
+        if (r.participants.any((p) => p.id == uid)) r.roomId,
+    };
+    _stopMatching();
+    setRoomId(null);
+    if (pending != null) await _cancelJoin(pending.roomId);
+    for (final id in roomIds) {
+      await leaveRoom(roomId: id);
     }
   }
 
+  /// 等待畫面的「開始」：送 `start_game` 給目前房間的房主。
+  Future<void> requestStart() async {
+    final roomId = _roomId;
+    if (roomId == null) return;
+    await sendRequest(roomId: roomId, body: {'action': 'start_game'});
+  }
+
+  void _stopMatching() {
+    _matching = false;
+    _pendingJoin = null;
+    _lobbySubscription?.cancel();
+    _lobbySubscription = null;
+  }
+
+  /// 自己的房開打：停止配對，放棄還沒有結果的加入，離開其他名單。
+  Future<void> _onMyRoomPlaying(Room room) async {
+    final uid = currentUserId;
+    final pending = _pendingJoin;
+    final others = [
+      for (final r in _roomsController.valueOrNull ?? <Room>[])
+        if (r.roomId != room.roomId && r.participants.any((p) => p.id == uid)) r.roomId,
+    ];
+    _stopMatching();
+    if (pending != null) await _cancelJoin(pending.roomId);
+    for (final id in others) {
+      if (_left.add(id)) await leaveRoom(roomId: id);
+    }
+  }
+
+  Future<void> _evaluateMatching() async {
+    if (_evaluating) {
+      _evaluateAgain = true;
+      return;
+    }
+    _evaluating = true;
+    try {
+      do {
+        _evaluateAgain = false;
+        await _evaluateOnce();
+      } while (_evaluateAgain && _matching);
+    } finally {
+      _evaluating = false;
+    }
+  }
+
+  Future<void> _evaluateOnce() async {
+    final uid = currentUserId;
+    if (!_matching || uid == null || !_roomsController.hasValue) return;
+    final rooms = _roomsController.value;
+    final now = DateTime.now();
+
+    // 跳過的房在它有新的變動（或不見了）之後才再試
+    _skipped.removeWhere((id, at) => rooms.firstWhereOrNull((r) => r.roomId == id)?.updatedAt != at);
+    if (rooms.any((r) => r.participants.any((p) => p.id == uid))) _creating = false;
+
+    // 目前的房從等待中的列表消失：可能是開打了，房間串流還沒通知
+    final current = _roomId;
+    if (current != null && rooms.every((r) => r.roomId != current) && await _adoptIfPlaying(current)) return;
+
+    RoomDecision decide() =>
+        decideRoom(uid: uid, wish: _wish, openRooms: rooms, now: now, skipped: _skipped.keys.toSet());
+    var decision = decide();
+
+    final pending = _pendingJoin;
+    if (pending != null && decision.stay != pending.roomId) {
+      final timedOut = now.difference(pending.since) > _joinTimeout;
+      if (decision.join?.roomId == pending.roomId && !timedOut) return;
+      _pendingJoin = null;
+      if (timedOut) {
+        _skipped[pending.roomId] = rooms.firstWhereOrNull((r) => r.roomId == pending.roomId)?.updatedAt;
+      }
+      if (await _adoptIfPlaying(pending.roomId)) return;
+      await _cancelJoin(pending.roomId);
+      decision = decide();
+    } else if (pending != null) {
+      _pendingJoin = null;
+    }
+
+    final stay = decision.stay;
+    if (stay != null && _roomId != stay) setRoomId(stay);
+
+    for (final id in decision.leave) {
+      if (_left.add(id)) await leaveRoom(roomId: id);
+    }
+
+    final target = decision.join;
+    if (target != null) {
+      _left.remove(target.roomId);
+      _pendingJoin = (roomId: target.roomId, since: now);
+      await sendRequest(roomId: target.roomId, managerUid: target.managerUid, body: {
+        'action': 'join',
+        'name': _settingsController.playerName.value,
+        'avatarNumber': _settingsController.playerAvatarNumber.value,
+        'game': decision.game?.id,
+      });
+    } else if (decision.create && !_creating) {
+      _creating = true;
+      final game = decision.game ?? GameType.values[_random.nextInt(GameType.values.length)];
+      await createRoom(
+        title: 'Turn Based Game',
+        maxPlayers: game.maxPlayers,
+        matchMode: 'turn_based',
+        visibility: 'public',
+        randomizeSeats: true,
+        gameType: game.id,
+        quickMatch: decision.game == null,
+      );
+    }
+  }
+
+  /// 我的加入剛好湊滿而開打時，那間不在等待中的列表裡；讀一次文件確認，是的話改待在那間。
+  Future<bool> _adoptIfPlaying(String roomId) async {
+    final doc = await _firestore.collection(_collectionName).doc(roomId).get();
+    if (!doc.exists) return false;
+    final room = Room.fromFirestore(doc);
+    if (room.state != 'playing' || room.participants.every((p) => p.id != currentUserId)) return false;
+    if (_roomId != roomId) setRoomId(roomId);
+    if (_matching) _onMyRoomPlaying(room);
+    return true;
+  }
+
+  /// 放棄一筆加入：送 `leave`，房主依序處理後等於沒加入。
+  Future<void> _cancelJoin(String roomId) async {
+    final manager = _roomsController.valueOrNull?.firstWhereOrNull((r) => r.roomId == roomId)?.managerUid ??
+        (await _firestore.collection(_collectionName).doc(roomId).get()).data()?['managerUid'] as String?;
+    if (manager == null) return;
+    await sendRequest(roomId: roomId, managerUid: manager, body: {'action': 'leave'});
+  }
+
+  /// 自己用 transaction 移出名單：是房主就交給下一位，最後一人就刪除房間。
+  /// 不經過房主的請求，因為房主換人後，寄給舊房主的請求沒有人會處理。
   Future<void> leaveRoom({required String roomId}) async {
     final userId = currentUserId;
     if (userId == null) {
       throw Exception('User not authenticated.');
     }
 
-    final roomDoc = await _firestore.collection(_collectionName).doc(roomId).get();
-    if (!roomDoc.exists) return;
-    final room = Room.fromFirestore(roomDoc);
+    final roomRef = _firestore.collection(_collectionName).doc(roomId);
+    await _firestore.runTransaction((transaction) async {
+      final roomSnapshot = await transaction.get(roomRef);
+      if (!roomSnapshot.exists) return;
+      final room = Room.fromFirestore(roomSnapshot);
+      if (room.participants.every((p) => p.id != userId)) return;
 
-    if (room.managerUid == userId) {
-      final otherParticipants = room.participants.where((p) => p.id != userId).toList();
-      if (otherParticipants.isNotEmpty) {
-        await handoverRoomManager(roomId: roomId);
-      } else {
-        await deleteRoom(roomId: roomId);
+      final others = room.participants.where((p) => p.id != userId).toList();
+      if (others.isEmpty) {
+        transaction.delete(roomRef);
+        return;
       }
-    } else {
-      await sendRequest(roomId: roomId, managerUid: room.managerUid, body: {'action': 'leave'});
-    }
+      transaction.update(roomRef, {
+        'managerUid': room.managerUid == userId ? others.first.id : room.managerUid,
+        'participants': others.map((p) => p.toJson()).toList(),
+        'seats': others.map((p) => p.id).toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
   }
 
   Future<void> endRoom({required String roomId}) async {
@@ -288,64 +437,61 @@ class FirestoreRoomStateController {
     }
   }
 
-  Future<void> handoverRoomManager({required String roomId}) async {
-    final currentUserId = this.currentUserId;
-    if (currentUserId == null) {
-      throw Exception('User not authenticated.');
-    }
-
-    await _firestore.runTransaction((transaction) async {
-      final roomRef = _firestore.collection(_collectionName).doc(roomId);
-      final roomSnapshot = await transaction.get(roomRef);
-      if (!roomSnapshot.exists) {
-        throw Exception('Room not found.');
-      }
-
-      final room = Room.fromFirestore(roomSnapshot);
-
-      if (room.managerUid != currentUserId) {
-        throw Exception('Only the manager can handover the room management.');
-      }
-
-      if (room.participants.length < 2) {
-        // No one to handover to
-        return;
-      }
-
-      final newManagerId = room.participants.firstWhere((p) => p.id != currentUserId).id;
-      final self = room.participants.firstWhere((p) => p.id == currentUserId);
-
-      // 交接同時移出自己：離開的房主已停止監聽，不能再靠 leave 請求移除自己
-      transaction.update(roomRef, {
-        'managerUid': newManagerId,
-        'participants': FieldValue.arrayRemove([self.toJson()]),
-        'seats': FieldValue.arrayRemove([currentUserId]),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-    });
-  }
-
   // --- Manager Request Handling ---
 
+  /// 房間請求由舊到新、一筆處理完才處理下一筆，見 docs/specs/room.md「房間請求」。
   void _managerRequestHandler(RoomState roomState) {
     final room = roomState.room;
     if (room == null || room.managerUid != currentUserId) return;
 
-    for (final request in roomState.requests) {
-      final action = request.body['action'];
-      if (action == 'join') {
-        _approveJoinRequest(request);
-      } else if (action == 'leave') {
-        _handleLeaveRequest(request);
-      } else if (action == 'alive') {
-        if (!request.isLocal) deleteRequest(roomId: room.roomId, requestId: request.requestId);
-      } else if (action == 'end_room') {
-        deleteRoom(roomId: room.roomId);
-        // Also attempt to delete the request, though it might not exist if it was a local loopback.
-        if (!request.isLocal) deleteRequest(roomId: room.roomId, requestId: request.requestId);
-        break;
-      }
+    final pending = roomState.requests
+        .where((r) => _roomActions.contains(r.body['action']) && !_handledRequestIds.contains(r.requestId))
+        .sorted(_byCreatedAt);
+    for (final request in pending) {
+      _handledRequestIds.add(request.requestId);
+      _requestQueue = _requestQueue.then((_) => _handleRoomRequest(request)).catchError((Object _) {
+        _handledRequestIds.remove(request.requestId); // 下次更新再處理
+      });
     }
+  }
+
+  static int _byCreatedAt(RoomRequest a, RoomRequest b) {
+    if (a.createdAt == null || b.createdAt == null) {
+      return (a.createdAt == null ? 1 : 0) - (b.createdAt == null ? 1 : 0);
+    }
+    return a.createdAt!.compareTo(b.createdAt!);
+  }
+
+  Future<void> _handleRoomRequest(RoomRequest request) async {
+    if (_endedRoomIds.contains(request.roomId)) return;
+    switch (request.body['action']) {
+      case 'join':
+        await _approveJoinRequest(request);
+      case 'leave':
+        await _handleLeaveRequest(request);
+      case 'start_game':
+        await _handleStartRequest(request);
+      case 'alive':
+        if (!request.isLocal) await deleteRequest(roomId: request.roomId, requestId: request.requestId);
+      case 'end_room':
+        _endedRoomIds.add(request.roomId);
+        await deleteRoom(roomId: request.roomId);
+        // Also attempt to delete the request, though it might not exist if it was a local loopback.
+        if (!request.isLocal) await deleteRequest(roomId: request.roomId, requestId: request.requestId);
+    }
+  }
+
+  Future<void> _handleStartRequest(RoomRequest request) async {
+    final roomRef = _firestore.collection(_collectionName).doc(request.roomId);
+    final requestRef = roomRef.collection('requests').doc(request.requestId);
+
+    await _firestore.runTransaction((transaction) async {
+      final roomSnapshot = await transaction.get(roomRef);
+      if (roomSnapshot.exists && Room.fromFirestore(roomSnapshot).state == 'open') {
+        transaction.update(roomRef, {'state': 'playing', 'updatedAt': FieldValue.serverTimestamp()});
+      }
+      if (!request.isLocal) transaction.delete(requestRef);
+    });
   }
 
   Future<void> _approveJoinRequest(RoomRequest request) async {
@@ -357,33 +503,25 @@ class FirestoreRoomStateController {
       if (!roomSnapshot.exists) return;
 
       final room = Room.fromFirestore(roomSnapshot);
+      final player = ParticipantInfo(
+        id: request.participantId,
+        name: request.body['name'] as String? ?? '',
+        avatarNumber: request.body['avatarNumber'] as int? ?? 1,
+      );
+      final admitted = admitJoin(room, player, GameType.fromId(request.body['game'] as String?));
 
-      if (room.participants.any((p) => p.id == request.participantId)) {
-        transaction.delete(requestRef);
-        return;
+      // 拒絕不寫回應：送出者從等待中的列表看出結果
+      if (admitted != null && !identical(admitted, room)) {
+        transaction.update(roomRef, {
+          'participants': admitted.participants.map((p) => p.toJson()).toList(),
+          'seats': admitted.seats,
+          'gameType': admitted.gameType,
+          'quickMatch': admitted.quickMatch,
+          'maxPlayers': admitted.maxPlayers,
+          'state': admitted.state,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
       }
-
-      if (room.participants.length >= room.maxPlayers) {
-        await sendResponse(
-          roomId: room.roomId,
-          requestId: request.requestId,
-          body: {'status': 'denied', 'reason': 'room_full'},
-        );
-        transaction.delete(requestRef);
-        return;
-      }
-
-      final newParticipant = {
-        'id': request.participantId,
-        'name': request.body['name'] ?? '',
-        'avatarNumber': request.body['avatarNumber'] ?? '1',
-      };
-
-      transaction.update(roomRef, {
-        'participants': FieldValue.arrayUnion([newParticipant]),
-        'seats': FieldValue.arrayUnion([request.participantId]),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
 
       // Local requests are not persisted, so they shouldn't trigger Firestore deletions.
       if (request.isLocal) return;
@@ -596,27 +734,6 @@ class FirestoreRoomStateController {
         .collection('requests')
         .doc(requestId)
         .delete();
-  }
-
-  Future<String> sendResponse({
-    required String roomId,
-    required String requestId,
-    required Map<String, dynamic> body,
-  }) async {
-    final participantId = currentUserId;
-    if (participantId == null) {
-      throw Exception('User not authenticated.');
-    }
-    final ref = _firestore.collection(_collectionName).doc(roomId).collection('responses').doc();
-    await ref.set({
-      'requestId': requestId,
-      'responseId': ref.id,
-      'roomId': roomId,
-      'participantId': participantId,
-      'body': body,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-    return ref.id;
   }
 
   Future<void> deleteResponse({

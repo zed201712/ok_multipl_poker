@@ -20,7 +20,10 @@ import '../style/confetti.dart';
 /// 外部控制按鈕（如設定和返回），並處理遊戲的生命週期，
 /// 例如開始遊戲、獲勝時的慶祝動畫，以及與 Firestore 的同步（如果可用）。
 class Poker99PlaySessionScreen extends StatefulWidget {
-  const Poker99PlaySessionScreen({super.key});
+  const Poker99PlaySessionScreen({super.key, this.roomId});
+
+  /// 路由的 `?room=`；null 時開單機局。
+  final String? roomId;
 
   @override
   State<Poker99PlaySessionScreen> createState() => _Poker99PlaySessionScreenState();
@@ -54,8 +57,8 @@ class _Poker99PlaySessionScreenState extends State<Poker99PlaySessionScreen> {
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Expanded(
-                      child: Poker99BoardWidget(),
+                    Expanded(
+                      child: Poker99BoardWidget(roomId: widget.roomId),
                     ),
                     Align(
                       alignment: Alignment.centerRight,

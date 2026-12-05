@@ -28,7 +28,6 @@ class TicTacToeGameAI {
       store: _firestore,
       auth: _auth,
       delegate: TicTacToeDelegate(),
-      collectionName: 'rooms',
       settingsController: settingsController,
     );
 
@@ -46,7 +45,10 @@ class TicTacToeGameAI {
 
       if (room.participants.length < room.maxPlayers &&
           !room.participants.contains(_auth.currentUser!.uid)) {
-        _gameController.matchAndJoinRoom(maxPlayers: 2);
+        // 配對改在等待畫面做（docs/specs/room.md）；demo 直接送加入請求
+        _gameController.roomStateController.sendRequest(
+            roomId: doc.id, managerUid: room.managerUid, body: {'action': 'join', 'name': 'AI', 'avatarNumber': 1});
+        _gameController.setRoomId(doc.id);
         _isRoomJoined = true;
         break; // Join the first one found
       }
@@ -278,8 +280,7 @@ class _TicTacToeGamePageState extends State<TicTacToeGamePage> {
         store: _fakeFirestore!,
         auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'human-player')),
         delegate: ticTacToeDelegate,
-        collectionName: 'rooms',
-        settingsController: settingsController,
+          settingsController: settingsController,
       );
       _aiPlayer = TicTacToeGameAI(
           _fakeFirestore!,
@@ -290,8 +291,7 @@ class _TicTacToeGamePageState extends State<TicTacToeGamePage> {
         store: FirebaseFirestore.instance,
         auth: FirebaseAuth.instance,
         delegate: ticTacToeDelegate,
-        collectionName: 'rooms',
-        settingsController: settingsController,
+          settingsController: settingsController,
       );
     }
   }
@@ -451,7 +451,10 @@ class _TicTacToeGamePageState extends State<TicTacToeGamePage> {
       const SnackBar(content: Text('正在尋找房間...')),
     );
 
-    final roomId = await _gameController.matchAndJoinRoom(maxPlayers: 2);
+    // 配對改在等待畫面做（docs/specs/room.md）；demo 只開房
+    final roomId = await _gameController.roomStateController.createRoom(
+        title: 'Turn Based Game', maxPlayers: 2, matchMode: 'turn_based', visibility: 'public', randomizeSeats: true);
+    _gameController.setRoomId(roomId);
 
     if (mounted) {
       ScaffoldMessenger.of(context).removeCurrentSnackBar();

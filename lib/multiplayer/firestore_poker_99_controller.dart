@@ -47,7 +47,6 @@ class FirestorePoker99Controller {
       store: firestore,
       auth: auth,
       delegate: _delegate,
-      collectionName: 'poker_99_rooms',
       settingsController: settingsController,
     );
     gameStateStream = _gameController.gameStateStream;
@@ -91,13 +90,12 @@ class FirestorePoker99Controller {
       },
     );
 
-    _gamePlayStrategy = OnlineMultiplayerStrategy<Poker99State>(_gameController, maxPlayers: 6);
+    _gamePlayStrategy = OnlineMultiplayerStrategy<Poker99State>(_gameController);
   }
 
-  /// 匹配並加入一個最多 6 人的遊戲房間。
-  /// 成功時返回房間 ID。
-  Future<String?> matchRoom() async {
-    return _gamePlayStrategy.matchRoom();
+  /// 遊戲桌帶著房號進來時進入這間已開打的房，見 docs/specs/room.md「進入點」。
+  void joinRoom(String roomId) {
+    _gameController.setRoomId(roomId);
   }
 
   /// 離開當前所在的房間。
@@ -118,8 +116,9 @@ class FirestorePoker99Controller {
   Future<void> startGame() async {
     if ((_gameController.roomStateController.roomStateStream.value?.room?.participants.length ?? 0) <= 1) {
       await _gameController.leaveRoom();
-      _gamePlayStrategy = BotGameStrategy<Poker99State>(_botContext);
-      await _gamePlayStrategy.matchRoom(); // 初始化 Bot 房間
+      final botStrategy = BotGameStrategy<Poker99State>(_botContext);
+      _gamePlayStrategy = botStrategy;
+      await botStrategy.matchRoom(); // 初始化 Bot 房間
     }
 
     await _gamePlayStrategy.startGame();

@@ -35,7 +35,10 @@ class SevensBoardWidget extends StatefulWidget {
   /// Same design resolution as Big Two.
   static const Size designSize = Size(896, 414);
 
-  const SevensBoardWidget({super.key});
+  const SevensBoardWidget({super.key, this.roomId});
+
+  /// 已開打的線上房間；null 時開單機局，見 docs/specs/sevens-board.md「外框與進場」。
+  final String? roomId;
 
   @override
   State<SevensBoardWidget> createState() => _SevensBoardWidgetState();
@@ -61,7 +64,6 @@ class _SevensBoardWidgetState extends State<SevensBoardWidget> {
 
   bool _duringCelebration = false;
   GameStatus _previousGameStatus = GameStatus.idle;
-  _LocalMatchStatus _localMatchStatus = _LocalMatchStatus.idle;
 
   /// How many cards I had covered when last seen; null before the first state.
   int? _shownCoveredCount;
@@ -81,16 +83,18 @@ class _SevensBoardWidgetState extends State<SevensBoardWidget> {
 
     _gameStateSubscription = _gameController.gameStateStream.listen((gameState) {
       if (gameState == null) return;
-      if (mounted && _localMatchStatus == _LocalMatchStatus.waiting) {
-        setState(() => _localMatchStatus = _LocalMatchStatus.inRoom);
-      } else if (_isGameReady(gameState)) {
-        _localMatchStatus = _LocalMatchStatus.idle;
-      }
       if (_previousGameStatus == GameStatus.playing && gameState.gameStatus == GameStatus.finished) {
         _celebrate();
       }
       _previousGameStatus = gameState.gameStatus;
     });
+
+    final roomId = widget.roomId;
+    if (roomId != null) {
+      _gameController.joinRoom(roomId);
+    } else {
+      _gameController.startGame();
+    }
   }
 
   @override
@@ -123,11 +127,14 @@ class _SevensBoardWidgetState extends State<SevensBoardWidget> {
         final gameState = snapshot.data;
         if (!_isGameReady(gameState) || gameState!.customState.participants.every((p) => p.uid != _userId)) {
           return Center(
-            child: switch (_localMatchStatus) {
-              _LocalMatchStatus.idle => _matchIdleUI(),
-              _LocalMatchStatus.waiting => _matchWaitingUI(),
-              _LocalMatchStatus.inRoom => _roomMatchingUI(),
-            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 20),
+                MyButton.secondary(onPressed: _onLeave, child: Text('leave'.tr())),
+              ],
+            ),
           );
         }
         return _gameUI(gameState);
@@ -277,56 +284,13 @@ class _SevensBoardWidgetState extends State<SevensBoardWidget> {
         direction: direction,
       );
 
-  Future<void> _onMatchRoom() async {
-    setState(() => _localMatchStatus = _LocalMatchStatus.waiting);
-    await _gameController.matchRoom();
-  }
-
   void _onLeave() {
-    _localMatchStatus = _LocalMatchStatus.idle;
     _gameController.leaveRoom();
     GoRouter.of(context).go('/');
   }
 
   void _onEnd() {
-    _localMatchStatus = _LocalMatchStatus.idle;
     _gameController.endRoom();
     GoRouter.of(context).go('/');
   }
-
-  Widget _matchIdleUI() => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('ready'.tr()),
-          const SizedBox(height: 20),
-          MyButton(onPressed: _onMatchRoom, child: Text('match_room'.tr())),
-          const SizedBox(height: 20),
-          MyButton.secondary(onPressed: _onLeave, child: Text('leave'.tr())),
-        ],
-      );
-
-  Widget _matchWaitingUI() => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('game.matching_status'.tr(args: [_gameController.participantCount().toString()])),
-          const CircularProgressIndicator(),
-        ],
-      );
-
-  Widget _roomMatchingUI() => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('game.matching_status'.tr(args: [_gameController.participantCount().toString()])),
-          const SizedBox(height: 20),
-          MyButton(onPressed: _gameController.startGame, child: Text('start'.tr())),
-          const SizedBox(height: 20),
-          MyButton.secondary(onPressed: _onLeave, child: Text('leave'.tr())),
-        ],
-      );
-}
-
-enum _LocalMatchStatus {
-  idle, // 尚未按配對
-  waiting, // 已送出配對請求，等待 Firestore
-  inRoom, // 已有 SevensState
 }

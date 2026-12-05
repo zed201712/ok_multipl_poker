@@ -53,7 +53,6 @@ class FirestoreSevensController {
       store: firestore,
       auth: auth,
       delegate: _delegate,
-      collectionName: 'sevens_rooms',
       settingsController: settingsController,
     );
     gameStateStream = _gameController.gameStateStream;
@@ -89,7 +88,7 @@ class FirestoreSevensController {
     _onlineBot = SevensAI(aiUserId: '', delegate: _delegate, onAction: (_) {});
     _onlineBotSubscription = _gameController.gameStateStream.listen(_driveOnlineBot);
 
-    _gamePlayStrategy = OnlineMultiplayerStrategy<SevensState>(_gameController, maxPlayers: 4);
+    _gamePlayStrategy = OnlineMultiplayerStrategy<SevensState>(_gameController);
   }
 
   /// 線上且自己是房主時：輪到電腦玩家就等 300 ms，再以它的身分套用動作。
@@ -114,8 +113,9 @@ class FirestoreSevensController {
   SevensPlayer? _currentBot(SevensState state) =>
       state.winner != null ? null : state.participants.firstWhereOrNull((p) => p.uid == state.currentPlayerId && p.isBot);
 
-  Future<String?> matchRoom() async {
-    return _gamePlayStrategy.matchRoom();
+  /// 遊戲桌帶著房號進來時進入這間已開打的房，見 docs/specs/room.md「進入點」。
+  void joinRoom(String roomId) {
+    _gameController.setRoomId(roomId);
   }
 
   Future<void> leaveRoom() async {
@@ -134,8 +134,9 @@ class FirestoreSevensController {
   Future<void> startGame() async {
     if (participantCount() <= 1) {
       await _gameController.leaveRoom();
-      _gamePlayStrategy = BotGameStrategy<SevensState>(_botContext);
-      await _gamePlayStrategy.matchRoom();
+      final botStrategy = BotGameStrategy<SevensState>(_botContext);
+      _gamePlayStrategy = botStrategy;
+      await botStrategy.matchRoom(); // 初始化 Bot 房間
     }
     await _gamePlayStrategy.startGame();
   }

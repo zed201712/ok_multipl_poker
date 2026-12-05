@@ -21,6 +21,7 @@ import 'package:ok_multipl_poker/multiplayer/turn_based_game_state.dart';
 import 'package:ok_multipl_poker/settings/persistence/memory_settings_persistence.dart';
 import 'package:ok_multipl_poker/settings/settings.dart';
 
+import '../multiplayer/seed_room.dart';
 import '../property/property_helpers.dart';
 
 /// 單機（BotContext）vs 線上（FakeFirebaseFirestore）差異測試（AI測試原則.md §2）。
@@ -50,7 +51,6 @@ void main() {
         );
         final online = await OnlineBackend.start<BigTwoState>(
           playerIds: players,
-          maxPlayers: 4,
           newDelegate: () => _FixedStartBigTwo(s0),
         );
         await replayAndCompare(single, online, script, log);
@@ -73,7 +73,6 @@ void main() {
         );
         final online = await OnlineBackend.start<Poker99State>(
           playerIds: players,
-          maxPlayers: 6,
           newDelegate: () => _FixedStartPoker99(s0),
         );
         await replayAndCompare(single, online, script, log);
@@ -204,7 +203,6 @@ FirestoreTurnBasedGameController<T> _controller<T extends TurnBasedCustomState>(
     store: store,
     auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: uid)),
     delegate: delegate,
-    collectionName: 'rooms',
     settingsController: SettingsController(store: MemoryOnlySettingsPersistence()),
   );
 }
@@ -286,25 +284,16 @@ class OnlineBackend<T extends TurnBasedCustomState> {
 
   static Future<OnlineBackend<T>> start<T extends TurnBasedCustomState>({
     required List<String> playerIds,
-    required int maxPlayers,
     required TurnBasedGameDelegate<T> Function() newDelegate,
   }) async {
     final store = FakeFirebaseFirestore();
     final controllers = {for (final id in playerIds) id: _controller<T>(store, id, newDelegate())};
     final backend = OnlineBackend._(controllers, newDelegate());
-    final manager = controllers[playerIds.first]!;
 
+    // 配對在等待畫面完成；遊戲控制器拿到的是已開打的房（room.md「進入點」）
+    await seedRoom(store, 'r', playerIds);
     for (final id in playerIds) {
-      await controllers[id]!.matchAndJoinRoom(maxPlayers: maxPlayers);
-    }
-    await _waitUntil(
-      () => manager.roomStateController.roomStateStream.value?.room?.participants.length == playerIds.length,
-      () => '線上配對沒有湊齊 ${playerIds.length} 人',
-    );
-    // 未滿上限時由房主送 start_game（bot-mode.md「模式選擇」）
-    if (playerIds.length < maxPlayers) {
-      await _waitUntil(() => manager.gameStateStream.value != null, () => '線上沒有進入 matching');
-      await manager.startGame();
+      controllers[id]!.setRoomId('r');
     }
     return backend;
   }

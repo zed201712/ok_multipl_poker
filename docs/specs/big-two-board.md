@@ -1,10 +1,10 @@
 # 大老二對局畫面
 
-路由 `/play` 的大老二畫面：配對前的等待介面、對局中的牌桌、圍坐的對手、桌面出牌區、自己的手牌與操作按鈕，以及結束時的結算面板。本文件也描述 Poker 99 共用的牌桌、手牌、牌圖、頭像、背景與標題框元件。
+路由 `/play` 的大老二畫面：開局前的載入中畫面、對局中的牌桌、圍坐的對手、桌面出牌區、自己的手牌與操作按鈕，以及結束時的結算面板。本文件也描述 Poker 99 共用的牌桌、手牌、牌圖、頭像、背景與標題框元件。
 
 ## 相關檔案
 - `lib/play_session/play_session_screen.dart` — `/play` 頁面外框：背景圖、設定按鈕、放入 `BigTwoBoardWidget`
-- `lib/play_session/big_two_board_widget.dart` — 配對介面、對局版面、按鈕啟用條件、結算面板、慶祝效果
+- `lib/play_session/big_two_board_widget.dart` — 進房／單機開局、載入中畫面、對局版面、按鈕啟用條件、結算面板、慶祝效果
 - `lib/play_session/big_two_board_card_area.dart` — 桌面中央：上一手牌、出牌動畫與棄牌堆
 - `lib/play_session/opponent_seat.dart` — 對手座位：頭像、名稱、剩餘張數、輪到誰
 - `lib/play_session/turn_label.dart` — 自己頭像下的輪次標籤：「輪到你了」、Poker 99 的「下個出牌」（Poker 99 共用）
@@ -25,17 +25,12 @@
 - 背景為目前牌面主題的 `gameBackgroundImagePath`，鋪滿並蓋一層 30% 黑色（主題見 [settings.md](settings.md)）。
 - 右下有齒輪圖示，點擊 push `/settings`。
 
-### 配對介面
-遊戲狀態為空或 `matching` 時顯示，依本機狀態切換：
-
-| 本機狀態 | 顯示 | 動作 |
-|---|---|---|
-| idle（初始） | `ready` 文字、`match_room` 按鈕、`leave` 按鈕 | 配對 → 切到 waiting 並呼叫 `matchRoom()` |
-| waiting | `game.matching_status`（目前人數）+ 轉圈 | 收到任一狀態更新 → inRoom |
-| inRoom | `game.matching_status`（目前人數）、`start` 按鈕、`leave` 按鈕 | 開始 → `startGame()`（只有自己一人時改為單機模式，見 [bot-mode.md](bot-mode.md)） |
-
-- `leave`：狀態回 idle、`leaveRoom()`、回到 `/`（離開房間的效果見 [room.md](room.md)）。
-- 進入 playing 後本機狀態重設為 idle，供下次回到配對介面使用。
+### 進場與載入中
+配對在共用的等待畫面完成，見 [room.md](room.md)「等待畫面」。
+- 路由帶 `?room=<roomId>` → 遊戲控制器 `joinRoom(roomId)` 進這間已開打的房。
+- 沒帶房號 → `startGame()`，房裡沒有人所以開單機局（見 [bot-mode.md](bot-mode.md)）。
+- 遊戲狀態還是空的時，顯示轉圈與 `leave` 按鈕；`leave`：`leaveRoom()`、回到 `/`（離開房間的效果見 [room.md](room.md)）。
+- 三個遊戲桌的頁面元件與遊戲桌元件都收一個可為空的 `roomId`，由路由從 `?room=` 傳入。
 
 ### 對局版面
 以設計解析度 896×414（橫向）繪製，再用 `FittedBox` 等比縮放到螢幕。背景插圖上鋪一張實心牌桌，牌都放在牌桌上；牌桌外是背景插圖、對手座位與自己的頭像。
@@ -126,7 +121,7 @@
 ## 已知問題
 - 除錯面板 `_debugWidgets` 沒有被放進畫面，測試模式的除錯文字與 get/set 狀態功能看不到。`lib/play_session/big_two_board_widget.dart:498`
 - 結算面板的重開人數分母用 `participants.length`，含虛擬玩家（2 人局顯示 x / 3，但 2 人同意就會重開）。`lib/play_session/big_two_board_widget.dart:360`
-- 結算面板的結束按鈕文字與配對介面的離開按鈕同為 `leave`，但行為是 `endRoom()`。`lib/play_session/big_two_board_widget.dart:482`
+- 結算面板的結束按鈕文字與載入中畫面的離開按鈕同為 `leave`，但行為是 `endRoom()`。`lib/play_session/big_two_board_widget.dart:482`
 - 換手牌（`replaceWith`）不清空 `selectedCards`；重開後舊的選牌可能殘留。`lib/game_internals/card_player.dart:47`
 - `CardPlayer.maxCards`（預設 13）沒有任何地方使用；大老二 3 人局依規則手牌可達 18 張。`lib/game_internals/card_player.dart:23`
 - `PlaySessionScreen._playerWon` 沒有被呼叫，`WinGameScreen`（`/play/won`）沒有流程會進入。`lib/play_session/play_session_screen.dart:118`

@@ -22,7 +22,7 @@
 - `Message.empty`：所有必填字串都為空的預設值。
 
 ### Firestore 路徑
-- 訊息存在 `matches/{roomId}/messages/{自動 id}`（`firestore_message_controller.dart:38-45`），不在遊戲房間集合（`big_two_rooms`、`poker_99_rooms`，見 [房間](room.md)）底下。
+- 訊息存在 `matches/{roomId}/messages/{自動 id}`（`firestore_message_controller.dart:38-45`），不在遊戲房間集合（`rooms`，見 [房間](room.md)）底下。
 
 ### 接收
 - 控制器建立時就訂閱 `messages`，依 `createdAt` 由舊到新排序；每次快照把完整列表推到 broadcast 串流 `messages`（`:48-59`）。

@@ -28,8 +28,8 @@ void main() {
       settingsP1 = SettingsController(store: MemoryOnlySettingsPersistence())..setPlayerName('Player1');
       settingsP2 = SettingsController(store: MemoryOnlySettingsPersistence())..setPlayerName('Player2');
 
-      controllerP1 = FirestoreRoomStateController(firestore, authP1, collectionName, settingsP1);
-      controllerP2 = FirestoreRoomStateController(firestore, authP2, collectionName, settingsP2);
+      controllerP1 = FirestoreRoomStateController(firestore, authP1, settingsP1);
+      controllerP2 = FirestoreRoomStateController(firestore, authP2, settingsP2);
     });
 
     tearDown(() {

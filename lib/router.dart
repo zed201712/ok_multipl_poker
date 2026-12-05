@@ -4,6 +4,8 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ok_multipl_poker/entities/game_type.dart';
+import 'package:ok_multipl_poker/play_session/matching_screen.dart';
 import 'package:ok_multipl_poker/play_session/poker_99_board_widget.dart';
 import 'package:ok_multipl_poker/play_session/poker_99_play_session_screen.dart';
 import 'package:ok_multipl_poker/play_session/sevens_play_session_screen.dart';
@@ -31,7 +33,7 @@ final router = GoRouter(
           pageBuilder: (context, state) => buildMyTransition<void>(
             key: const ValueKey('play'),
             color: context.watch<Palette>().backgroundPlaySession,
-            child: const PlaySessionScreen(key: Key('level selection')),
+            child: PlaySessionScreen(key: const Key('level selection'), roomId: state.uri.queryParameters['room']),
           ),
           routes: [
             GoRoute(
@@ -65,12 +67,19 @@ final router = GoRouter(
         GoRoute(
           path: 'poker99',
           builder: (context, state) =>
-          const Poker99PlaySessionScreen(key: Key('poker99widget')),
+          Poker99PlaySessionScreen(key: const Key('poker99widget'), roomId: state.uri.queryParameters['room']),
         ),
         GoRoute(
           path: 'sevens',
           builder: (context, state) =>
-          const SevensPlaySessionScreen(key: Key('sevens')),
+          SevensPlaySessionScreen(key: const Key('sevens'), roomId: state.uri.queryParameters['room']),
+        ),
+        GoRoute(
+          path: 'match',
+          builder: (context, state) => MatchingScreen(
+            key: const Key('match'),
+            game: GameType.fromId(state.uri.queryParameters['game']),
+          ),
         ),
         GoRoute(
           path: 'settings',

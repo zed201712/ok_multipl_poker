@@ -17,6 +17,8 @@ Room _$RoomFromJson(Map<String, dynamic> json) => Room(
   matchMode: json['matchMode'] as String,
   visibility: json['visibility'] as String,
   randomizeSeats: json['randomizeSeats'] as bool,
+  gameType: json['gameType'] as String? ?? '',
+  quickMatch: json['quickMatch'] as bool? ?? false,
   participants:
       (json['participants'] as List<dynamic>?)
           ?.map((e) => ParticipantInfo.fromJson(e as Map<String, dynamic>))
@@ -37,6 +39,8 @@ Map<String, dynamic> _$RoomToJson(Room instance) => <String, dynamic>{
   'matchMode': instance.matchMode,
   'visibility': instance.visibility,
   'randomizeSeats': instance.randomizeSeats,
+  'gameType': instance.gameType,
+  'quickMatch': instance.quickMatch,
   'participants': instance.participants.map((e) => e.toJson()).toList(),
   'createdAt': _timestampToJson(instance.createdAt),
   'updatedAt': _timestampToJson(instance.updatedAt),

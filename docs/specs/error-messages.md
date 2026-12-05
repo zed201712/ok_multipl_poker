@@ -23,7 +23,6 @@
 | 時機 | 訊息 | 之後的行為 |
 |---|---|---|
 | 房間 `body` 解析成遊戲狀態失敗 | `Failed to parse game state: $e` | 遊戲狀態 stream 推 `null` |
-| `matchAndJoinRoom` 配對失敗 | `Failed to match room: $e` | 重新拋出例外給呼叫端 |
 | `leaveRoom` 失敗 | `Failed to leave room: $e` | 吞掉例外 |
 | `endRoom` 失敗 | `Failed to end room: $e` | 吞掉例外 |
 | `startGame`／`sendGameAction` 時不在房間內 | `You are not currently in a room` | 不送出請求 |

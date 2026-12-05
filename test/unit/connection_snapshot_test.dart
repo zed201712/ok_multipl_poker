@@ -46,13 +46,13 @@ void main() {
   group('buildConnectionSnapshot', () {
     test('六個區塊依序出現，沒有資料的區塊是空的', () {
       final snap = buildConnectionSnapshot(uid: 'me', collection: 'sevens_rooms');
-      expect(snap.sections.keys, ['連線', '房間文件', '遊戲狀態', 'requests', 'responses', '公開房間清單']);
+      expect(snap.sections.keys, ['連線', '房間文件', '遊戲狀態', 'requests', 'responses', '等待中的房間']);
       expect(snap.sections['連線'], {'uid': 'me', '集合': 'sevens_rooms', '房間': '無', '房主': '—'});
       expect(snap.sections['房間文件'], isEmpty);
       expect(snap.sections['遊戲狀態'], isEmpty);
     });
 
-    test('房間文件與公開房間清單不含 body；遊戲狀態來自解開的狀態', () {
+    test('房間文件與等待中的房間不含 body；遊戲狀態來自解開的狀態', () {
       final snap = buildConnectionSnapshot(
         uid: 'me',
         collection: 'sevens_rooms',
@@ -71,8 +71,8 @@ void main() {
       expect(snap.sections['房間文件']!['maxPlayers'], '4');
       expect(snap.sections['房間文件']!['participants[0].name'], 'Me');
       expect(snap.sections['房間文件']!.keys.where((k) => k.startsWith('body')), isEmpty);
-      expect(snap.sections['公開房間清單']!['r2.managerUid'], 'other');
-      expect(snap.sections['公開房間清單']!.keys.where((k) => k.contains('.body')), isEmpty);
+      expect(snap.sections['等待中的房間']!['r2.managerUid'], 'other');
+      expect(snap.sections['等待中的房間']!.keys.where((k) => k.contains('.body')), isEmpty);
       expect(snap.sections['遊戲狀態'], {'gameStatus': 'playing', 'customState.n': '2'});
     });
 

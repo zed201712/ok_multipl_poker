@@ -23,7 +23,6 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
   final ErrorMessageService errorMessageService = ErrorMessageService();
 
   Room? _currentRoom;
-  int _maxPlayers = 0;
 
   final _gameStateController = BehaviorSubject<TurnBasedGameState<T>?>.seeded(null);
   StreamSubscription? _roomStateSubscription;
@@ -32,10 +31,9 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
     required FirebaseAuth auth,
     required FirebaseFirestore store,
     required TurnBasedGameDelegate<T> delegate,
-    required String collectionName,
     required SettingsController settingsController,
   }) : _delegate = delegate {
-      roomStateController = FirestoreRoomStateController(store, auth, collectionName, settingsController);
+      roomStateController = FirestoreRoomStateController(store, auth, settingsController);
 
     _roomStateSubscription = roomStateController.roomStateStream.listen(_onRoomStateChanged);
   }
@@ -104,47 +102,30 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
         _gameStateController.add(null);
       }
     } else {
-      if (_isCurrentUserTheManager(room)) {
-        final initialCustomState = _delegate.initializeGame(room);
-        final newGameState = TurnBasedGameState(
-          gameStatus: GameStatus.matching,
-          customState: initialCustomState,
-        );
-        _updateRoomWithState(newGameState);
+      // 等待中 body 一律為空；房間開打後由房主開局，見 docs/specs/turn-based-sync.md
+      if (_isCurrentUserTheManager(room) && room.state == 'playing') {
+        _handleStartGame();
         return;
       }
       _gameStateController.add(null);
     }
 
     if (_isCurrentUserTheManager(room)) {
-      if (gameState?.gameStatus == GameStatus.matching &&
-          room.participants.length >= _maxPlayers &&
-          _maxPlayers > 0) {
-        _handleStartGame(room, null);
-        return;
-      }
       _processRequests(room, gameState, roomState.requests);
     }
   }
 
   void _processRequests(Room room, TurnBasedGameState<T>? currentState, List<RoomRequest> requests) {
-    for (final request in requests) {
-      final action = request.body['action'];
-      if (action == 'start_game') {
-        if (currentState?.gameStatus == GameStatus.matching) {
-          _handleStartGame(room, request);
-        }
-      } else if (action == 'game_action') {
-        if (currentState != null) {
-          _handleGameAction(room, currentState, request);
-        }
+    // 其他請求由房間控制器處理
+    for (final request in requests.where((r) => r.body['action'] == 'game_action')) {
+      if (currentState != null) {
+        _handleGameAction(room, currentState, request);
       }
-      
       if (!request.isLocal) roomStateController.deleteRequest(roomId: request.roomId, requestId: request.requestId);
     }
   }
 
-  void _handleStartGame(Room room, RoomRequest? request) {
+  void _handleStartGame() {
     final room = roomStateController.roomStateStream.value?.room;
     if (room == null) return;
 
@@ -157,16 +138,6 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
     );
 
     _updateRoomWithState(newGameState);
-
-    if (request == null) {
-        final pendingRequests = roomStateController.roomStateStream.value?.requests ?? [];
-        final roomId = room.roomId;
-        for (final req in pendingRequests) {
-            if (req.body['action'] == 'start_game') {
-                if (!req.isLocal) roomStateController.deleteRequest(roomId: roomId, requestId: req.requestId);
-            }
-        }
-    }
   }
 
   void _handleGameAction(Room room, TurnBasedGameState<T> currentState, RoomRequest request) {
@@ -225,25 +196,7 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
     return TurnBasedGameState.fromJson(decodedBody, _delegate);
   }
 
-  Future<String> matchAndJoinRoom({
-    required int maxPlayers,
-    bool randomizeSeats = true
-  }) async {
-    _maxPlayers = maxPlayers;
-    try {
-      return await roomStateController.matchRoom(
-        title: 'Turn Based Game',
-        maxPlayers: maxPlayers,
-        matchMode: 'turn_based',
-        visibility: 'public',
-        randomizeSeats: randomizeSeats,
-      );
-    } catch (e) {
-      errorMessageService.showError("Failed to match room: $e");
-      rethrow;
-    }
-  }
-
+  /// 遊戲桌帶著房號進來時進入這間房。
   void setRoomId(String roomId) {
     roomStateController.setRoomId(roomId);
   }

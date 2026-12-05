@@ -27,6 +27,12 @@ class Room with JsonSerializableMixin {
   final String matchMode;
   final String visibility;
   final bool randomizeSeats;
+
+  /// 遊戲種類（`GameType.id`）；不認得的值不會被配對看到，見 docs/specs/room.md。
+  @JsonKey(defaultValue: '')
+  final String gameType;
+  @JsonKey(defaultValue: false)
+  final bool quickMatch;
   final List<ParticipantInfo> participants;
 
   List<String> get seats => participants.map((p) => p.id).toList();
@@ -48,6 +54,8 @@ class Room with JsonSerializableMixin {
     required this.matchMode,
     required this.visibility,
     required this.randomizeSeats,
+    this.gameType = '',
+    this.quickMatch = false,
     this.participants = const [],
     this.createdAt,
     this.updatedAt,
@@ -74,6 +82,8 @@ class Room with JsonSerializableMixin {
     String? matchMode,
     String? visibility,
     bool? randomizeSeats,
+    String? gameType,
+    bool? quickMatch,
     List<ParticipantInfo>? participants,
     Timestamp? createdAt,
     Timestamp? updatedAt,
@@ -89,6 +99,8 @@ class Room with JsonSerializableMixin {
       matchMode: matchMode ?? this.matchMode,
       visibility: visibility ?? this.visibility,
       randomizeSeats: randomizeSeats ?? this.randomizeSeats,
+      gameType: gameType ?? this.gameType,
+      quickMatch: quickMatch ?? this.quickMatch,
       participants: participants ?? this.participants,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

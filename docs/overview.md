@@ -6,14 +6,15 @@
 
 | 畫面/功能 | 路由 | 用途 | 對應檔案 |
 |---|---|---|---|
-| 主選單 | `/` | 進入點，選擇遊戲、進入設定 | `lib/main_menu/main_menu_screen.dart` |
-| 大老二對局 | `/play` | 大老二遊戲桌面：發牌、出牌、玩家互動 | `lib/play_session/play_session_screen.dart` |
+| 主選單 | `/` | 進入點：快速配對、選擇遊戲、進入設定 | `lib/main_menu/main_menu_screen.dart` |
+| 等待畫面 | `/match?game=` | 三款遊戲與快速配對共用：自動找房／開房、人數、開始、離開；開打後導到遊戲桌 | `lib/play_session/matching_screen.dart` |
+| 大老二對局 | `/play?room=` | 大老二遊戲桌面：發牌、出牌、玩家互動 | `lib/play_session/play_session_screen.dart` |
 | 結算畫面 | `/play/won` | 遊戲結束後顯示勝負與分數 | `lib/win_game/win_game_screen.dart` |
-| Poker 99 對局 | `/poker99` | Poker 99 遊戲桌面：點數加總與功能牌 | `lib/play_session/poker_99_play_session_screen.dart` |
-| 接龍對局 | `/sevens` | 接龍遊戲桌面：四列接龍、出牌與蓋牌、結算 | `lib/play_session/sevens_play_session_screen.dart` |
+| Poker 99 對局 | `/poker99?room=` | Poker 99 遊戲桌面：點數加總與功能牌 | `lib/play_session/poker_99_play_session_screen.dart` |
+| 接龍對局 | `/sevens?room=` | 接龍遊戲桌面：四列接龍、出牌與蓋牌、結算 | `lib/play_session/sevens_play_session_screen.dart` |
 | 系統設定 | `/settings` | 音效、音樂、暱稱、頭像、牌面主題、語言等 | `lib/settings/settings_screen.dart` |
 
-路由定義在 `lib/router.dart`。
+路由定義在 `lib/router.dart`。遊戲桌帶 `?room=` 時進那間線上房，沒帶時開單機局。
 
 ## 架構
 
@@ -24,13 +25,15 @@
 ```text
 +-------------------------------------------------------------------------+
 | 展示層 (Presentation)                                                    |
-|   main_menu/   play_session/   win_game/   settings/   widgets/         |
+|   main_menu/   play_session/（含共用的等待畫面）  win_game/  settings/   |
+|   widgets/                                                              |
 |   debug_connection/（debug build 的連線除錯視窗，讀控制層的快照串流）  |
 +-----------------------------------+-------------------------------------+
                                     | 透過 Provider 取得 Controller
 +-----------------------------------v-------------------------------------+
 | 控制層 (Control)                                     multiplayer/        |
-|   房間：FirestoreRoomStateController                                    |
+|   房間：FirestoreRoomStateController（共用 rooms 集合、配對、房主請求） |
+|         matchmaking（我該待哪間、房主判斷加入；純 Dart）                 |
 |   對局：FirestoreBigTwoController / FirestorePoker99Controller /        |
 |         FirestoreSevensController                                       |
 |         └ 透過 GamePlayStrategy 切換：                                   |
@@ -41,7 +44,7 @@
                                     |
 +-----------------------------------v-------------------------------------+
 | 核心數據與規則層 (Core & Data)                                           |
-|   entities/        Room、Participant、BigTwoState、Poker99State、       |
+|   entities/        Room、GameType、Participant、BigTwoState、Poker99State、|
 |                    SevensState（JSON）                                  |
 |   game_internals/  牌組、牌型、BigTwoDelegate、Poker99Delegate、        |
 |                    SevensDelegate（純 Dart）                            |
@@ -71,7 +74,8 @@ Flutter (Mobile/Web)、Provider、Firebase Firestore & Auth、Go Router、Easy L
 
 | 文件 | 說明 |
 |---|---|
-| [specs/room.md](specs/room.md) | 開房、加入、配對、房間請求、離開與結束房間 |
+| [specs/room.md](specs/room.md) | 共用 rooms 集合、等待畫面、配對與搬家規則、房間請求、離開與結束房間 |
+| [adr/adr_001-shared-rooms-with-rank-merge.md](adr/adr_001-shared-rooms-with-rank-merge.md) | 三款遊戲共用一個 rooms 集合，同時開房用排序規則合併 |
 | [specs/turn-based-sync.md](specs/turn-based-sync.md) | 回合制遊戲在 Firestore 上的狀態同步通用機制 |
 | [specs/bot-mode.md](specs/bot-mode.md) | 單機（電腦玩家）模式與線上模式 |
 | [specs/messages.md](specs/messages.md) | 房間訊息 |

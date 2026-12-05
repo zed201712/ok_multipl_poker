@@ -6,7 +6,7 @@ class BotGameStrategy<T extends Object> implements GamePlayStrategy {
 
   BotGameStrategy(this._botContext);
 
-  @override
+  /// 建立虛擬房間。
   Future<String?> matchRoom() async {
     _botContext.createRoom();
     return 'bot_room';

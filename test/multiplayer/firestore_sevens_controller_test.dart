@@ -15,6 +15,8 @@ import 'package:ok_multipl_poker/settings/settings.dart';
 
 /// 接龍控制器：補位 bot 由誰驅動（docs/specs/sevens-rules.md「控制器」）、applyActionAs（turn-based-sync.md「對外介面」）。
 /// 對應分鏡 explain/images/接龍/接龍-測試.png 的 T8。Firebase 用 FakeFirebaseFirestore 與 MockFirebaseAuth。
+import 'seed_room.dart';
+
 void main() {
   late FakeFirebaseFirestore store;
 
@@ -41,17 +43,15 @@ void main() {
           store: store,
           auth: auth,
           delegate: SevensDelegate(random: Random(1)),
-          collectionName: 'sevens_rooms',
           settingsController: newSettings(),
         );
 
     setUp(() async {
       host = newController(MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'host')));
       guest = newController(MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'guest')));
-      await host.matchAndJoinRoom(maxPlayers: 4, randomizeSeats: false);
-      await guest.matchAndJoinRoom(maxPlayers: 4);
-      await waitUntil(() => host.roomStateController.roomStateStream.value?.room?.participants.length == 2, '兩人進房');
-      await host.startGame();
+      await seedRoom(store, 'r', ['host', 'guest'], gameType: 'sevens');
+      host.setRoomId('r');
+      guest.setRoomId('r');
       await waitUntil(() => guest.gameStateStream.value?.gameStatus == GameStatus.playing, '開局');
     });
 
@@ -125,19 +125,9 @@ void main() {
       }
     }
 
-    test('線上配對最多 4 人，collection 為 sevens_rooms', () async {
-      final c = newController('me', 1);
-      final roomId = await c.matchRoom();
-      final doc = await store.collection('sevens_rooms').doc(roomId).get();
-      expect(doc.data()!['maxPlayers'], 4);
-      c.dispose();
-    });
-
     test('單機：補 3 個 bot，bot 自動出牌或蓋牌，打到結束', () async {
       final c = newController('me', 2);
-      await c.matchRoom();
-      await waitUntil(() => latestOf[c]?.gameStatus == GameStatus.matching, '配對後等待中');
-      await c.startGame();
+      await c.startGame(); // 遊戲桌沒帶房號 → 單機局
       await waitUntil(() => latestOf[c]?.gameStatus == GameStatus.playing, '單機開局');
       expect(c.getCustomGameState()!.seats, unorderedEquals(['me', 'bot_1', 'bot_2', 'bot_3']));
 
@@ -150,10 +140,9 @@ void main() {
     test('線上 2 人：補 2 個 bot，由房主替 bot 出牌，打到結束', () async {
       final host = newController('host', 3);
       final guest = newController('guest', 4);
-      await host.matchRoom();
-      await guest.matchRoom();
-      await waitUntil(() => host.participantCount() == 2, '兩人進房');
-      await host.startGame();
+      await seedRoom(store, 'r', ['host', 'guest'], gameType: 'sevens', randomizeSeats: true);
+      host.joinRoom('r');
+      guest.joinRoom('r');
       await waitUntil(() => latestOf[guest]?.gameStatus == GameStatus.playing, '線上開局');
       expect(guest.getCustomGameState()!.seats, unorderedEquals(['host', 'guest', 'bot_1', 'bot_2']));
 

@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../audio/audio_controller.dart';
 import '../audio/sounds.dart';
+import '../entities/game_type.dart';
 import '../settings/settings.dart';
 import '../style/card_theme_manager/big_two_card_theme.dart';
 import '../style/my_button.dart';
@@ -100,7 +101,15 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           MyButton(
                             onPressed: () {
                               audioController.playSfx(SfxType.buttonTap);
-                              GoRouter.of(context).go('/play');
+                              GoRouter.of(context).go('/match');
+                            },
+                            child: Text('quick_match'.tr(), style: const TextStyle(fontSize: 26)),
+                          ),
+                          _gap,
+                          MyButton(
+                            onPressed: () {
+                              audioController.playSfx(SfxType.buttonTap);
+                              GoRouter.of(context).go('/match?game=${GameType.bigTwo.id}');
                             },
                             child: Text('bigtwo'.tr()),
                           ),
@@ -108,7 +117,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           MyButton(
                             onPressed: () {
                               audioController.playSfx(SfxType.buttonTap);
-                              GoRouter.of(context).go('/poker99');
+                              GoRouter.of(context).go('/match?game=${GameType.poker99.id}');
                             },
                             child: Text('99'),
                           ),
@@ -116,7 +125,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           MyButton(
                             onPressed: () {
                               audioController.playSfx(SfxType.buttonTap);
-                              GoRouter.of(context).go('/sevens');
+                              GoRouter.of(context).go('/match?game=${GameType.sevens.id}');
                             },
                             child: Text('sevens.title'.tr()),
                           ),

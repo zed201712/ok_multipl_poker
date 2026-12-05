@@ -1,27 +1,29 @@
 # 單機模式與線上模式
 
-遊戲控制器有兩種玩法：線上模式把動作送到 Firestore 房間；單機模式在本機開一個只有使用者與機器人的虛擬房間，不碰 Firestore。使用者在配對後按「開始」時，如果房間裡只有自己，就切換成單機模式。
+遊戲控制器有兩種玩法：線上模式把動作送到 Firestore 房間；單機模式在本機開一個只有使用者與機器人的虛擬房間，不碰 Firestore。使用者在等待畫面按「開始」時，如果房間裡只有自己，就離開房間、進遊戲桌開單機局。
 
 ## 相關檔案
-- `lib/multiplayer/strategy/game_play_strategy.dart` — 兩種模式共用的介面：`matchRoom`、`startGame`、`restart`、`leaveRoom`、`endRoom`、`sendGameAction`。
+- `lib/multiplayer/strategy/game_play_strategy.dart` — 兩種模式共用的介面：`startGame`、`restart`、`leaveRoom`、`endRoom`、`sendGameAction`。
 - `lib/multiplayer/strategy/online_multiplayer_strategy.dart` — 線上模式，轉呼叫 `FirestoreTurnBasedGameController`。
 - `lib/multiplayer/strategy/bot_game_strategy.dart` — 單機模式，轉呼叫 `BotContext`。
 - `lib/multiplayer/BotContext.dart` — 本機虛擬房間：保存房間與遊戲狀態、套用動作、通知機器人。
-- `lib/multiplayer/firestore_big_two_controller.dart`、`firestore_poker_99_controller.dart` — 遊戲控制器：建立機器人與 `BotContext`，決定何時切換模式。
+- `lib/multiplayer/firestore_big_two_controller.dart`、`firestore_poker_99_controller.dart`、`firestore_sevens_controller.dart` — 遊戲控制器：建立機器人與 `BotContext`，決定何時切換模式。
+- `lib/play_session/matching_screen.dart` — 等待畫面：只有自己時按「開始」導到不帶房號的遊戲桌。
 
 ## 行為
 
 ### 模式選擇
-- 遊戲控制器建立時一律是線上模式（`firestore_big_two_controller.dart:91`、`firestore_poker_99_controller.dart:90`）。
-- `startGame()` 時，若目前房間的 `participants` ≤ 1（包含還沒有房間）→ 先對線上房間 `leaveRoom()`（停止監聽線上房間，只剩自己的房主會直接刪除房間，見 [房間](room.md)；之後線上的房間更新不會蓋掉單機狀態），再換成單機模式並呼叫它的 `matchRoom()` 建立虛擬房間，最後 `startGame()`（`firestore_big_two_controller.dart:115-123`、`firestore_poker_99_controller.dart:114-122`）。
-- 房裡有 2 人以上 → 留在線上模式，送 `start_game` 請求（見 [回合制同步](turn-based-sync.md)）。
+- 遊戲控制器建立時一律是線上模式。
+- 等待畫面只有自己時按「開始」→ 等待畫面先 `leaveMatching()`（只剩自己的房主會直接刪除房間，見 [房間](room.md)），再導到那款遊戲的遊戲桌、不帶房號。
+- 遊戲桌沒帶房號時呼叫 `startGame()`：目前房間的 `participants` ≤ 1（包含還沒有房間）→ 先 `leaveRoom()`（停止監聽線上房間；之後線上的房間更新不會蓋掉單機狀態），再換成單機模式並呼叫它的 `matchRoom()` 建立虛擬房間，最後 `startGame()`。
+- 房裡有 2 人以上 → 留在線上模式，送 `start_game` 請求（見 [房間](room.md)「房間請求」）。
 - 切換只會從線上到單機。控制器跟著遊戲畫面建立與銷毀，回主選單再進來會重新從線上模式開始。
 
 ### 兩種模式的差異
 
 | 動作 | 線上模式 | 單機模式 |
 |---|---|---|
-| `matchRoom` | `matchAndJoinRoom(maxPlayers)`，上限由遊戲決定：大老二 4、Poker 99 6、接龍 4；失敗回傳 `null` | 建立虛擬房間，回傳 `'bot_room'` |
+| 進房 | 遊戲控制器 `joinRoom(roomId)`（配對在等待畫面完成，人數上限見 [房間](room.md)「遊戲種類」） | `BotGameStrategy.matchRoom()` 建立虛擬房間，回傳 `'bot_room'` |
 | `startGame` | 送 `start_game` 請求 | 本機開局 |
 | `restart` | 送 `game_action` `request_restart` | 重新建立虛擬房間（重新決定座位）並直接開局 |
 | `sendGameAction` | 送 `game_action` 請求 | 本機套用動作 |

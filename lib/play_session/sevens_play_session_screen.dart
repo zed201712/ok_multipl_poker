@@ -8,7 +8,10 @@ import 'sevens_board_widget.dart';
 
 /// 接龍的外框：背景圖、對局版面、右下設定按鈕（docs/specs/sevens-board.md「外框與配對」）。
 class SevensPlaySessionScreen extends StatelessWidget {
-  const SevensPlaySessionScreen({super.key});
+  const SevensPlaySessionScreen({super.key, this.roomId});
+
+  /// 路由的 `?room=`；null 時開單機局。
+  final String? roomId;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +23,7 @@ class SevensPlaySessionScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         body: Column(
           children: [
-            const Expanded(child: SevensBoardWidget()),
+            Expanded(child: SevensBoardWidget(roomId: roomId)),
             Align(
               alignment: Alignment.centerRight,
               child: InkResponse(

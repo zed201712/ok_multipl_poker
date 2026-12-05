@@ -47,7 +47,6 @@ class FirestoreBigTwoController {
       store: firestore,
       auth: auth,
       delegate: _delegate,
-      collectionName: 'big_two_rooms',
       settingsController: settingsController,
     );
     gameStateStream = _gameController.gameStateStream;
@@ -92,13 +91,12 @@ class FirestoreBigTwoController {
       },
     );
 
-    _gamePlayStrategy = OnlineMultiplayerStrategy<BigTwoState>(_gameController, maxPlayers: 4);
+    _gamePlayStrategy = OnlineMultiplayerStrategy<BigTwoState>(_gameController);
   }
 
-  /// 匹配並加入一個最多4人的遊戲房間。
-  /// 成功時返回房間 ID。
-  Future<String?> matchRoom() async {
-    return _gamePlayStrategy.matchRoom();
+  /// 遊戲桌帶著房號進來時進入這間已開打的房，見 docs/specs/room.md「進入點」。
+  void joinRoom(String roomId) {
+    _gameController.setRoomId(roomId);
   }
 
   /// 離開當前所在的房間。
@@ -119,8 +117,9 @@ class FirestoreBigTwoController {
   Future<void> startGame() async {
     if ((_gameController.roomStateController.roomStateStream.value?.room?.participants.length ?? 0) <= 1) {
       await _gameController.leaveRoom();
-      _gamePlayStrategy = BotGameStrategy<BigTwoState>(_botContext);
-      await _gamePlayStrategy.matchRoom(); // 初始化 Bot 房間
+      final botStrategy = BotGameStrategy<BigTwoState>(_botContext);
+      _gamePlayStrategy = botStrategy;
+      await botStrategy.matchRoom(); // 初始化 Bot 房間
     }
 
     await _gamePlayStrategy.startGame();
