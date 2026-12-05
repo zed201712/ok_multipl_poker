@@ -73,7 +73,7 @@ void main() {
       final stale = room('r', updatedAt: now.subtract(const Duration(seconds: 31)));
       expect(decide('me', GameType.bigTwo, [stale]).create, isTrue);
     });
-    test('不認得的遊戲種類（例如 demo 的房）不看', () {
+    test('不認得的遊戲種類的房不看', () {
       expect(decide('me', null, [room('r', gameTypeId: '')]).create, isTrue);
     });
     test('暫時跳過的房不是候選', () {

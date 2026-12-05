@@ -71,8 +71,6 @@ DesignSystem ──► buildAppTheme() ──► MaterialApp(theme:) ──► T
 - `lib/settings/custom_name_dialog.dart`
 - `lib/widgets/error_overlay_widget.dart`
 - `lib/play_session/debug_text_widget.dart`
-- `lib/demo/demo_room_state_widget.dart`
-- `lib/demo/tic_tac_toe_game_page.dart`
 
 ## 字級
 5 級，對應到 `TextTheme`：display → `displaySmall`、title → `headlineSmall`、button → `labelLarge`、body → `bodyLarge`、caption → `bodySmall`。display 與 title 用 Permanent Marker；這個字體沒有中日文字，中日文標題會由系統字體顯示。

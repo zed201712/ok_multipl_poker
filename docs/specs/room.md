@@ -49,7 +49,7 @@
 - `rooms/{roomId}/requests/{id}`：`requestId, roomId, participantId, managerUid, body, createdAt`。
 - `rooms/{roomId}/responses/{id}`：`requestId, responseId, roomId, participantId, body, createdAt`。目前沒有程式寫入。
 
-`gameType` 不是上表任何一個值的房間（例如 demo 開的房）不會被配對看到。
+`gameType` 不是上表任何一個值的房間不會被配對看到。
 
 ### 訂閱
 - `startMatching` 之後訂閱 `state == 'open'` 的房間（`roomsStream`），直到自己的房間變成 `playing`、`leaveMatching` 或 `dispose`。遊戲桌不訂閱這個列表。
@@ -155,7 +155,6 @@
 ### 未使用的舊實作
 - `FirestoreRoomController`：操作 `rooms` 集合與 `participants` 子集合（`Participant` 實體）；沒有任何地方建立它。
 - `FirestoreController`：把舊的 `BoardState` 兩個出牌區同步到 `matches/match_1/areas/*`；只在 `play_session_screen.dart:15` 被 import，從未建立。
-- `lib/demo/`：井字棋與房間 demo，沒有路由能到達；只為了編譯而跟著新的介面調整。
 
 ## 已知問題
 - 接管房主只在非房主收到房間更新時判斷。房主斷線後沒有人再寫房間文件，非房主就收不到更新，接管不會發生；房間也因為沒有房主維護而不會被刪除（配對把它當成不活躍而略過）。
