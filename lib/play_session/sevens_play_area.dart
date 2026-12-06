@@ -7,14 +7,14 @@ import '../game_internals/playing_card.dart';
 import '../game_internals/sevens_delegate.dart';
 import '../settings/settings.dart';
 import '../style/app_theme.dart';
-import '../style/my_button.dart';
 import '../widgets/game_table.dart';
 import 'playing_card_image_widget.dart';
 import 'selectable_player_hand_widget.dart';
 import 'sevens_table_grid.dart';
 
-/// What sits on the Sevens table: the four rows, the hint banner, the cover
-/// button and my hand. Picking a card is local to this widget.
+/// What sits on the Sevens table: the four rows, the hint banner and my
+/// hand. Picking a card, then tapping it again or dragging it onto the rows,
+/// plays or covers it; picking is local to this widget.
 /// See docs/specs/sevens-board.md「自己的區域」.
 class SevensPlayArea extends StatefulWidget {
   static Key handCardKey(String card) => ValueKey('sevens_hand_$card');
@@ -66,29 +66,45 @@ class _SevensPlayAreaState extends State<SevensPlayArea> {
         ? _selected
         : null;
 
+    bool canPick(String card) => isMyTurn && (mustCover || playable.contains(card));
+
+    void confirm(String card) {
+      setState(() => _selected = null);
+      mustCover ? widget.onCover(card) : widget.onPlay(card);
+    }
+
+    void cancel() => setState(() => _selected = null);
+
     void onTap(String card) {
-      if (!isMyTurn) return;
-      if (mustCover) {
-        setState(() => _selected = card);
-      } else if (playable.contains(card)) {
-        if (card == selected) {
-          setState(() => _selected = null);
-          widget.onPlay(card);
-        } else {
-          setState(() => _selected = card);
-        }
+      if (!canPick(card)) return;
+      card == selected ? confirm(card) : setState(() => _selected = card);
+    }
+
+    /// [cardCenter] is where the dragged card's center was let go, in the
+    /// rows' coordinates; see docs/specs/sevens-board.md「拖曳」.
+    void onDrop(String card, Offset cardCenter, BoxConstraints rows) {
+      final slot = SevensTableGrid.slotOf(card, rows);
+      if (mustCover || (slot.center - cardCenter).distance < slot.width) {
+        confirm(card);
+      } else {
+        cancel();
       }
     }
 
     bool isDimmed(String card) => isMyTurn && card != selected && (mustCover || !playable.contains(card));
 
-    final hint = Text(
-      selected != null && mustCover
-          ? '+${SevensDelegate.rankOf(selected)} ${'sevens.points'.tr()}'
-          : mustCover
-              ? 'sevens.no_playable'.tr()
-              : '',
-      style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: onTable, fontWeight: FontWeight.bold),
+    final hint = Builder(
+      builder: (context) => Text(
+        selected != null && mustCover
+            ? 'sevens.confirm_cover'.tr(args: ['${SevensDelegate.rankOf(selected)}'])
+            : mustCover
+                ? 'sevens.no_playable'.tr()
+                : '',
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: selected != null && mustCover ? Theme.of(context).colorScheme.error : onTable,
+              fontWeight: FontWeight.bold,
+            ),
+      ),
     );
 
     return Padding(
@@ -96,28 +112,38 @@ class _SevensPlayAreaState extends State<SevensPlayArea> {
       child: Column(
         children: [
           Expanded(
-            child: SevensTableGrid(
-              state: state,
-              targetCard: mustCover ? null : selected,
-              flyFrom: widget.flyFrom == null
-                  ? null
-                  : (playerId) => widget.flyFrom!(playerId) - const Offset(_padding, _padding),
+            child: LayoutBuilder(
+              builder: (context, rows) => DragTarget<String>(
+                onAcceptWithDetails: (details) {
+                  final box = context.findRenderObject()! as RenderBox;
+                  final center = box.globalToLocal(details.offset) +
+                      const Offset(PlayingCardImageWidget.largeWidth / 2, PlayingCardImageWidget.largeHeight / 2);
+                  onDrop(details.data, center, rows);
+                },
+                builder: (context, _, _) => GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: cancel,
+                  child: SevensTableGrid(
+                    state: state,
+                    targetCard: mustCover ? null : selected,
+                    flyFrom: widget.flyFrom == null
+                        ? null
+                        : (playerId) => widget.flyFrom!(playerId) - const Offset(_padding, _padding),
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 4),
-          GameTableTheme(
-            child: Row(
-              children: [
-                Expanded(child: hint),
-                MyButton(
-                  onPressed: mustCover && selected != null ? () => widget.onCover(selected) : null,
-                  child: Text('sevens.cover'.tr()),
-                ),
-              ],
-            ),
-          ),
+          SizedBox(width: double.infinity, child: GameTableTheme(child: hint)),
           const SizedBox(height: 4),
           LayoutBuilder(builder: (context, constraints) {
+            Widget faceOf(String card) => PlayingCardImageWidget(
+                  PlayingCard.fromString(card),
+                  AssetImage(settings.currentCardThemeManager.getCardImagePath(PlayingCard.fromString(card))),
+                  width: PlayingCardImageWidget.largeWidth,
+                  height: PlayingCardImageWidget.largeHeight,
+                );
             final step = handCardStep(count: hand.length, availableWidth: constraints.maxWidth);
             final handWidth = hand.isEmpty ? 0.0 : PlayingCardImageWidget.largeWidth + step * (hand.length - 1);
             return SizedBox(
@@ -135,19 +161,27 @@ class _SevensPlayAreaState extends State<SevensPlayArea> {
                         onTap: () => onTap(card),
                         child: Stack(
                           children: [
-                            PlayingCardImageWidget(
-                              PlayingCard.fromString(card),
-                              AssetImage(settings.currentCardThemeManager.getCardImagePath(PlayingCard.fromString(card))),
-                              width: PlayingCardImageWidget.largeWidth,
-                              height: PlayingCardImageWidget.largeHeight,
-                            ),
+                            if (canPick(card))
+                              Draggable<String>(
+                                data: card,
+                                feedback: faceOf(card),
+                                childWhenDragging: Opacity(opacity: 0.5, child: faceOf(card)),
+                                onDragStarted: () => setState(() => _selected = card),
+                                onDraggableCanceled: (_, _) => cancel(),
+                                child: faceOf(card),
+                              )
+                            else
+                              faceOf(card),
                             if (isDimmed(card))
                               Positioned.fill(
                                 key: SevensPlayArea.dimmedKey(card),
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: tableColor.withValues(alpha: _dimmedAlpha),
-                                    borderRadius: const BorderRadius.all(Radius.circular(8)),
+                                // The card below still takes the drag.
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: tableColor.withValues(alpha: _dimmedAlpha),
+                                      borderRadius: const BorderRadius.all(Radius.circular(8)),
+                                    ),
                                   ),
                                 ),
                               ),

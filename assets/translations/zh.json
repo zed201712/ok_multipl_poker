@@ -51,11 +51,10 @@
   },
   "sevens": {
     "title": "接龍",
-    "cover": "蓋牌",
     "covered": "蓋牌",
     "no_playable": "沒有能出的牌，選一張蓋掉",
-    "points": "分",
-    "my_covered": "蓋 {}｜{} 分",
+    "confirm_cover": "再點一次蓋掉：罰 {} 分",
+    "my_covered": "蓋 {}｜罰 {} 分",
     "my_covered_cards": "我蓋的牌"
   }
 }

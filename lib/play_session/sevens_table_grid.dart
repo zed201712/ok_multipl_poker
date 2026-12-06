@@ -32,15 +32,36 @@ class SevensTableGrid extends StatefulWidget {
 
   const SevensTableGrid({required this.state, this.targetCard, this.flyFrom, super.key});
 
+  static const _widthPerHeight = 0.72;
+  static const _rankStep = 0.6; // of a card's width
+  static const _rowStep = 0.5; // of a card's height
+
+  /// Where [card] lies when the grid is laid out in [constraints], in the
+  /// grid's coordinates; its size is a table card's.
+  static Rect slotOf(String card, BoxConstraints constraints) {
+    final width = constraints.maxWidth;
+    // A whole row, A to K, is one card plus 12 rank steps wide.
+    final heightToFitWidth = width / ((1 + 12 * _rankStep) * _widthPerHeight);
+    final cardHeight = constraints.maxHeight.isFinite
+        ? min(constraints.maxHeight / (1 + 3 * _rowStep), heightToFitWidth)
+        : heightToFitWidth;
+    final cardWidth = cardHeight * _widthPerHeight;
+    final row = rowSuits.indexOf(card[0]);
+    final rank = int.parse(card.substring(1));
+    return Rect.fromLTWH(
+      width / 2 + (rank - 7) * cardWidth * _rankStep - cardWidth / 2,
+      row * cardHeight * _rowStep,
+      cardWidth,
+      cardHeight,
+    );
+  }
+
   @override
   State<SevensTableGrid> createState() => _SevensTableGridState();
 }
 
 class _SevensTableGridState extends State<SevensTableGrid> {
   static const _flyDuration = Duration(milliseconds: 300);
-  static const _widthPerHeight = 0.72;
-  static const _rankStep = 0.6; // of a card's width
-  static const _rowStep = 0.5; // of a card's height
 
   /// How many cards were on the table when the grid was first shown; the
   /// cards already there do not fly in.
@@ -53,21 +74,11 @@ class _SevensTableGridState extends State<SevensTableGrid> {
 
     return LayoutBuilder(builder: (context, constraints) {
       final width = constraints.maxWidth;
-      // A whole row, A to K, is one card plus 12 rank steps wide.
-      final heightToFitWidth = width / ((1 + 12 * _rankStep) * _widthPerHeight);
-      final cardHeight = constraints.maxHeight.isFinite
-          ? min(constraints.maxHeight / (1 + 3 * _rowStep), heightToFitWidth)
-          : heightToFitWidth;
-      final cardWidth = cardHeight * _widthPerHeight;
+      final cardSize = SevensTableGrid.slotOf('S7', constraints).size;
+      final cardWidth = cardSize.width;
+      final cardHeight = cardSize.height;
 
-      Offset topLeftOf(String card) {
-        final row = SevensTableGrid.rowSuits.indexOf(card[0]);
-        final rank = int.parse(card.substring(1));
-        return Offset(
-          width / 2 + (rank - 7) * cardWidth * _rankStep - cardWidth / 2,
-          row * cardHeight * _rowStep,
-        );
-      }
+      Offset topLeftOf(String card) => SevensTableGrid.slotOf(card, constraints).topLeft;
 
       Widget placed(String card, Widget child) {
         final at = topLeftOf(card);
@@ -100,7 +111,7 @@ class _SevensTableGridState extends State<SevensTableGrid> {
 
       return SizedBox(
         width: width,
-        height: cardHeight * (1 + 3 * _rowStep),
+        height: cardHeight * (1 + 3 * SevensTableGrid._rowStep),
         child: Stack(
           children: [
             for (final card in cards) placed(card, face(card)),

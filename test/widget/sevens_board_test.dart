@@ -5,6 +5,7 @@ import 'package:ok_multipl_poker/entities/sevens_state.dart';
 import 'package:ok_multipl_poker/play_session/opponent_seat.dart';
 import 'package:ok_multipl_poker/play_session/sevens_play_area.dart';
 import 'package:ok_multipl_poker/play_session/sevens_table_grid.dart';
+import 'package:ok_multipl_poker/style/app_theme.dart';
 import 'package:ok_multipl_poker/style/my_button.dart';
 
 import 'table_test_harness.dart';
@@ -134,6 +135,53 @@ void main() {
       expect(find.byKey(SevensTableGrid.targetKey), findsNothing);
       expect(played, isEmpty);
     });
+
+    testWidgets('拖能出的牌到它要去的格子：出牌', (tester) async {
+      await pumpArea(tester, state);
+      await tester.tap(handCard('S9'));
+      await tester.pump();
+      final target = tester.getCenter(find.byKey(SevensTableGrid.targetKey));
+      final from = tester.getCenter(handCard('S9'));
+
+      await tester.dragFrom(from, target - from);
+      await tester.pumpAndSettle();
+      expect(played, ['S9']);
+    });
+
+    testWidgets('拖到離格子太遠的地方放開：不出牌、取消選牌', (tester) async {
+      await pumpArea(tester, state);
+      final restingTop = tester.getTopLeft(handCard('S9')).dy;
+      final from = tester.getCenter(handCard('S9'));
+      final corner = tester.getRect(find.byType(SevensTableGrid)).topLeft + const Offset(4, 4);
+
+      await tester.dragFrom(from, corner - from);
+      await tester.pumpAndSettle();
+      expect(played, isEmpty);
+      expect(find.byKey(SevensTableGrid.targetKey), findsNothing, reason: '取消選牌');
+      expect(tester.getTopLeft(handCard('S9')).dy, restingTop);
+    });
+
+    testWidgets('不能出的牌拖不動', (tester) async {
+      await pumpArea(tester, state);
+      final from = tester.getCenter(handCard('S11'));
+      await tester.dragFrom(from, const Offset(0, -150));
+      await tester.pumpAndSettle();
+      expect(find.byKey(SevensTableGrid.targetKey), findsNothing);
+      expect(played, isEmpty);
+    });
+
+    testWidgets('有選牌時點四列接龍的空白處：取消選牌', (tester) async {
+      await pumpArea(tester, state);
+      final restingTop = tester.getTopLeft(handCard('S9')).dy;
+      await tester.tap(handCard('S9'));
+      await tester.pump();
+
+      await tester.tapAt(tester.getRect(find.byType(SevensTableGrid)).topLeft + const Offset(4, 4));
+      await tester.pump();
+      expect(find.byKey(SevensTableGrid.targetKey), findsNothing);
+      expect(tester.getTopLeft(handCard('S9')).dy, restingTop);
+      expect(played, isEmpty);
+    });
   });
 
   group('沒有能出的牌：蓋牌（T10）', () {
@@ -154,13 +202,10 @@ void main() {
     }
 
     Finder handCard(String card) => find.byKey(SevensPlayArea.handCardKey(card));
-    Finder coverButton() => find.widgetWithText(MyButton, 'sevens.cover');
-    bool coverEnabled(WidgetTester tester) => tester.widget<MyButton>(coverButton()).onPressed != null;
-
     // 桌上只有 ♠7，手上 ♣K、♦5 都不能出
     final stuck = stateWith(hand: ['C13', 'D5'], table: ['S7']);
 
-    testWidgets('出現橫幅，手牌全部變暗，蓋牌鈕要先選牌才能按', (tester) async {
+    testWidgets('出現橫幅，手牌全部變暗，沒有蓋牌按鈕', (tester) async {
       await pumpArea(tester, stuck);
       expect(find.text('sevens.no_playable'), findsOneWidget);
       for (final card in ['C13', 'D5']) {
@@ -170,35 +215,53 @@ void main() {
           reason: '$card 變暗',
         );
       }
-      expect(coverEnabled(tester), isFalse);
+      expect(find.byType(MyButton), findsNothing);
     });
 
-    testWidgets('選一張：抬起並顯示 +N 分；按蓋牌才送出', (tester) async {
+    testWidgets('選一張：抬起並提示罰分（警告色）；再點同一張才蓋掉', (tester) async {
       await pumpArea(tester, stuck);
       final restingTop = tester.getTopLeft(handCard('D5')).dy;
 
       await tester.tap(handCard('D5'));
       await tester.pump();
       expect(tester.getTopLeft(handCard('D5')).dy, lessThan(restingTop));
-      expect(find.textContaining('+5'), findsOneWidget);
-      expect(covered, isEmpty, reason: '點牌不會直接蓋');
-      expect(coverEnabled(tester), isTrue);
+      final hint = tester.widget<Text>(find.text('sevens.confirm_cover'));
+      expect(hint.style?.color, buildTableTheme(ThemeData()).colorScheme.error);
+      expect(covered, isEmpty, reason: '點一下只是選');
 
       await tester.tap(handCard('C13'));
       await tester.pump();
-      expect(find.textContaining('+13'), findsOneWidget, reason: '改選 ♣K');
+      expect(covered, isEmpty, reason: '點另一張是改選');
+      expect(tester.getTopLeft(handCard('C13')).dy, lessThan(restingTop));
 
-      await tester.tap(coverButton());
+      await tester.tap(handCard('C13'));
       await tester.pump();
       expect(covered, ['C13']);
     });
 
-    testWidgets('有能出的牌時沒有橫幅，蓋牌鈕不能按', (tester) async {
+    testWidgets('拖到四列接龍的區域放開：蓋牌', (tester) async {
+      await pumpArea(tester, stuck);
+      final from = tester.getCenter(handCard('D5'));
+      final grid = tester.getRect(find.byType(SevensTableGrid)).topLeft + const Offset(10, 10);
+
+      await tester.dragFrom(from, grid - from);
+      await tester.pumpAndSettle();
+      expect(covered, ['D5']);
+    });
+
+    testWidgets('拖到四列接龍以外放開：不蓋、取消選牌', (tester) async {
+      await pumpArea(tester, stuck);
+      final from = tester.getCenter(handCard('D5'));
+
+      await tester.dragFrom(from, const Offset(0, 200));
+      await tester.pumpAndSettle();
+      expect(covered, isEmpty);
+      expect(find.text('sevens.no_playable'), findsOneWidget, reason: '取消選牌，回到沒選牌的提示');
+    });
+
+    testWidgets('有能出的牌時沒有橫幅', (tester) async {
       await pumpArea(tester, stateWith(hand: ['S8', 'D5'], table: ['S7']));
       expect(find.text('sevens.no_playable'), findsNothing);
-      await tester.tap(handCard('D5'));
-      await tester.pump();
-      expect(coverEnabled(tester), isFalse);
     });
   });
 

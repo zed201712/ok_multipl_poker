@@ -51,11 +51,10 @@
   },
   "sevens": {
     "title": "七並べ",
-    "cover": "伏せる",
     "covered": "伏せた",
     "no_playable": "出せるカードがありません。伏せるカードを選んでください",
-    "points": "点",
-    "my_covered": "伏せ {}｜{} 点",
+    "confirm_cover": "もう一度タップで伏せる：罰 {} 点",
+    "my_covered": "伏せ {}｜罰 {} 点",
     "my_covered_cards": "伏せたカード"
   }
 }

@@ -40,6 +40,7 @@ DesignSystem ──► buildAppTheme() ──► MaterialApp(theme:) ──► T
 | 對局的座位（對手座位） | `GameTableColors.table` 底、`onTable` 字與圖示 |
 | 目前出牌的玩家（頭像外框、名稱、「出牌中」、「輪到你」標籤底） | `GameTableColors.currentTurn`；標籤的字 `onCurrentTurn` |
 | 下一位出牌的玩家（Poker 99 的名稱、「下個出牌」標籤底） | `GameTableColors.nextTurn`；標籤的字 `onNextTurn` |
+| 牌桌上的警告文字（接龍確認蓋牌時的「罰 N 分」） | `buildTableTheme()` 的 `error`（Material 3 深色配色產生，不另加顏色） |
 
 ### 牌桌
 - 對局畫面在背景插圖上鋪一張實心、沒有紋理的牌桌，牌都放在牌桌上。背景插圖與牌面插圖是同一種畫風，牌直接放在插圖上會和背景混在一起（圖地關係），遮罩只能調暗、去不掉紋理（[NN/g — Text Over Images](https://www.nngroup.com/articles/text-over-images/)；[UI設計原則.md](../UI設計原則.md) 原則 5、6）。

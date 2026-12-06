@@ -51,11 +51,10 @@
   },
   "sevens": {
     "title": "Sevens",
-    "cover": "Cover",
     "covered": "Covered",
     "no_playable": "No card to play, pick one to cover",
-    "points": "pts",
-    "my_covered": "Covered {} | {} pts",
+    "confirm_cover": "Tap again to cover: {} penalty pts",
+    "my_covered": "Covered {} | {} penalty pts",
     "my_covered_cards": "My covered cards"
   }
 }

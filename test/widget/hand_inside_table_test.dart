@@ -17,7 +17,6 @@ import 'package:ok_multipl_poker/play_session/sevens_table_grid.dart';
 import 'package:ok_multipl_poker/settings/persistence/memory_settings_persistence.dart';
 import 'package:ok_multipl_poker/settings/settings.dart';
 import 'package:ok_multipl_poker/style/app_theme.dart';
-import 'package:ok_multipl_poker/style/my_button.dart';
 import 'package:ok_multipl_poker/style/palette.dart';
 import 'package:ok_multipl_poker/widgets/game_table.dart';
 import 'package:provider/provider.dart';
@@ -84,12 +83,11 @@ void main() {
     await _tearDown(tester);
   });
 
-  testWidgets('接龍：四列接龍、蓋牌鈕與手牌在牌桌內', (tester) async {
+  testWidgets('接龍：四列接龍與手牌在牌桌內', (tester) async {
     await _startSoloGame(tester, const SevensBoardWidget());
     final table = tester.getRect(find.byType(GameTable));
     final inside = [
       find.byType(SevensTableGrid),
-      find.widgetWithText(MyButton, 'sevens.cover'),
       find.descendant(of: find.byType(SevensPlayArea), matching: find.byType(PlayingCardImageWidget)),
     ];
     for (final finder in inside) {
@@ -100,9 +98,6 @@ void main() {
             reason: '$finder 在牌桌內：$r／$table');
       }
     }
-    expect(find.ancestor(of: find.widgetWithText(MyButton, 'sevens.cover'), matching: find.byType(GameTableTheme)),
-        findsOneWidget,
-        reason: '蓋牌鈕用牌桌上的按鈕配色');
     await _tearDown(tester);
   });
 }
