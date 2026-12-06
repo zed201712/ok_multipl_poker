@@ -20,7 +20,7 @@ String blackjackPointsText(List<String> cards) {
   return '$points';
 }
 
-/// 剛結束那一回合的結果：每人的點數、有沒有 +1，不放牌。見 docs/specs/blackjack-board.md「回合結果」。
+/// 剛結束那一回合的結果：每人的牌、點數、有沒有 +1。見 docs/specs/blackjack-board.md「回合結果（停住）」。
 class BlackjackRoundResult extends StatelessWidget {
   static Key rowKey(String uid) => ValueKey('blackjack_round_$uid');
 
@@ -33,7 +33,10 @@ class BlackjackRoundResult extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.extension<GameTableColors>()!;
     final textStyle = theme.textTheme.bodyMedium?.copyWith(color: colors.onTable, fontWeight: FontWeight.w600);
+    final settings = context.watch<SettingsController>();
     final nobody = state.lastRound.every((r) => !r.scored);
+    // 第 5 回合結束時不再發牌，round 就是剛結束的回合。
+    final endedRound = state.winner == null ? state.round - 1 : state.round;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -41,7 +44,7 @@ class BlackjackRoundResult extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('blackjack.round_result'.tr(args: ['${state.round - 1}']), style: textStyle),
+            Text('blackjack.round_result'.tr(args: ['$endedRound']), style: textStyle),
             if (nobody) ...[
               const SizedBox(width: 8),
               Text('blackjack.no_one_scored'.tr(), style: textStyle),
@@ -49,44 +52,55 @@ class BlackjackRoundResult extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final r in state.lastRound)
-              Container(
-                key: rowKey(r.uid),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  border: Border.all(color: r.scored ? colors.currentTurn : Colors.transparent, width: 2),
-                  borderRadius: BorderRadius.circular(6),
+        for (final r in state.lastRound)
+          Container(
+            key: rowKey(r.uid),
+            margin: const EdgeInsets.symmetric(vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              border: Border.all(color: r.scored ? colors.currentTurn : Colors.transparent, width: 2),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: Text(state.player(r.uid).name, style: textStyle, overflow: TextOverflow.ellipsis),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 96),
-                      child: Text(state.player(r.uid).name, style: textStyle, overflow: TextOverflow.ellipsis),
+                for (final card in r.cards)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 1),
+                    child: PlayingCardImageWidget(
+                      PlayingCard.fromString(card),
+                      AssetImage(settings.currentCardThemeManager.getCardImagePath(PlayingCard.fromString(card))),
+                      width: 30,
+                      height: 30 * PlayingCardImageWidget.defaultHeight / PlayingCardImageWidget.defaultWidth,
                     ),
-                    const SizedBox(width: 8),
-                    Text(blackjackPointsText(r.cards), style: textStyle),
-                    if (r.scored) ...[
-                      const SizedBox(width: 4),
-                      Text('+1', style: textStyle?.copyWith(color: colors.currentTurn)),
-                    ],
-                  ],
+                  ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 64,
+                  child: Text(
+                    blackjackPointsText(r.cards),
+                    style: textStyle?.copyWith(color: BlackjackDelegate.isBust(r.cards) ? theme.colorScheme.error : null),
+                  ),
                 ),
-              ),
-          ],
-        ),
+                SizedBox(
+                  width: 24,
+                  child: r.scored ? Text('+1', style: textStyle?.copyWith(color: colors.currentTurn)) : null,
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
 }
 
 /// What sits on the Blackjack table: the round and the deck at the top, the
-/// hint banner, my hand with its points and the hit / stand buttons.
+/// hint banner, my hand with its points and the hit / stand buttons; while a
+/// round's result is held, that result and the continue button instead.
 /// See docs/specs/blackjack-board.md.
 class BlackjackPlayArea extends StatefulWidget {
   static const hitKey = Key('blackjack_hit');
@@ -94,7 +108,7 @@ class BlackjackPlayArea extends StatefulWidget {
   static const roundKey = Key('blackjack_round');
   static const myPointsKey = Key('blackjack_my_points');
   static const deckKey = Key('blackjack_deck');
-  static const lastRoundKey = Key('blackjack_last_round');
+  static const continueKey = Key('blackjack_continue');
 
   static Key cardKey(String card) => ValueKey('blackjack_card_$card');
 
@@ -110,11 +124,15 @@ class BlackjackPlayArea extends StatefulWidget {
   final Future<bool> Function() onHit;
   final Future<bool> Function() onStand;
 
+  /// 不是 null 時畫面停在 [state] 剛結束那回合的結果，見 docs/specs/blackjack-board.md「回合結果（停住）」。
+  final VoidCallback? onContinue;
+
   const BlackjackPlayArea({
     required this.state,
     required this.myId,
     required this.onHit,
     required this.onStand,
+    this.onContinue,
     super.key,
   });
 
@@ -125,9 +143,6 @@ class BlackjackPlayArea extends StatefulWidget {
 class _BlackjackPlayAreaState extends State<BlackjackPlayArea> {
   bool _locked = false;
 
-  /// 上回合結果是否打開；每回合結束自動打開。
-  bool _resultOpen = true;
-
   static String _mine(BlackjackState state, String myId) {
     final me = state.player(myId);
     return '${state.round}|${me.cards}|${me.stood}|${me.decision}';
@@ -137,7 +152,6 @@ class _BlackjackPlayAreaState extends State<BlackjackPlayArea> {
   void didUpdateWidget(BlackjackPlayArea oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_mine(oldWidget.state, oldWidget.myId) != _mine(widget.state, widget.myId)) _locked = false;
-    if (oldWidget.state.round != widget.state.round) _resultOpen = true;
   }
 
   Future<void> _send(Future<bool> Function() send) async {
@@ -147,8 +161,34 @@ class _BlackjackPlayAreaState extends State<BlackjackPlayArea> {
     if (!sent && mounted) _locked = false;
   }
 
+  /// 停住時：牌桌內只放回合結果，右下是繼續（第 5 回合後是看結算）。
+  Widget _heldResult(VoidCallback onContinue) {
+    return Column(
+      children: [
+        Expanded(
+          child: FittedBox(fit: BoxFit.scaleDown, child: BlackjackRoundResult(state: widget.state)),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: MyButton(
+            key: BlackjackPlayArea.continueKey,
+            onPressed: onContinue,
+            child: Text(widget.state.winner == null ? 'blackjack.continue'.tr() : 'blackjack.see_results'.tr()),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final onContinue = widget.onContinue;
+    if (onContinue != null) {
+      return GameTableTheme(
+        child: Padding(padding: const EdgeInsets.all(BlackjackPlayArea._padding), child: _heldResult(onContinue)),
+      );
+    }
     final state = widget.state;
     final settings = context.watch<SettingsController>();
     final theme = Theme.of(context);
@@ -157,7 +197,6 @@ class _BlackjackPlayAreaState extends State<BlackjackPlayArea> {
     final deciding = state.winner == null && !me.stood && me.decision.isEmpty;
     final bust = BlackjackDelegate.isBust(me.cards);
     final textStyle = theme.textTheme.bodyLarge?.copyWith(color: onTable, fontWeight: FontWeight.bold);
-    final hasLastRound = state.lastRound.isNotEmpty;
     final hint = switch (()) {
       _ when state.winner != null => '',
       _ when deciding => 'blackjack.hint_decide'.tr(),
@@ -174,60 +213,27 @@ class _BlackjackPlayAreaState extends State<BlackjackPlayArea> {
           children: [
             SizedBox(
               height: 48,
-              child: Stack(
-                children: [
-                  Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'blackjack.round'.tr(args: ['${state.round}', '${BlackjackDelegate.rounds}']),
-                          key: BlackjackPlayArea.roundKey,
-                          style: textStyle,
-                        ),
-                        const SizedBox(width: 12),
-                        Image.asset(
-                          settings.currentCardThemeManager.cardBackImagePath,
-                          key: BlackjackPlayArea.deckKey,
-                          width: 30,
-                          height: 44,
-                        ),
-                      ],
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'blackjack.round'.tr(args: ['${state.round}', '${BlackjackDelegate.rounds}']),
+                      key: BlackjackPlayArea.roundKey,
+                      style: textStyle,
                     ),
-                  ),
-                  if (hasLastRound)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: MyButton.secondary(
-                        key: BlackjackPlayArea.lastRoundKey,
-                        onPressed: () => setState(() => _resultOpen = !_resultOpen),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.history, size: 18),
-                            const SizedBox(width: 4),
-                            Text('blackjack.last_round'.tr()),
-                          ],
-                        ),
-                      ),
+                    const SizedBox(width: 12),
+                    Image.asset(
+                      settings.currentCardThemeManager.cardBackImagePath,
+                      key: BlackjackPlayArea.deckKey,
+                      width: 30,
+                      height: 44,
                     ),
-                ],
+                  ],
+                ),
               ),
             ),
-            // 放不下時縮小結果，不擠到手牌。
-            Expanded(
-              child: hasLastRound && _resultOpen
-                  ? LayoutBuilder(
-                      builder: (context, constraints) => Align(
-                        alignment: Alignment.topCenter,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: SizedBox(width: constraints.maxWidth, child: BlackjackRoundResult(state: state)),
-                        ),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
-            ),
+            const Spacer(),
             Text(hint, style: textStyle),
             const SizedBox(height: 8),
             Row(

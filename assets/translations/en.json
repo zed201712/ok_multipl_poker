@@ -78,6 +78,7 @@
     "my_score": "Score {}",
     "round_result": "Round {} result",
     "no_one_scored": "No one scored",
-    "last_round": "Last round"
+    "continue": "Continue",
+    "see_results": "See results"
   }
 }

@@ -78,6 +78,7 @@
     "my_score": "合計 {}",
     "round_result": "第 {} ラウンドの結果",
     "no_one_scored": "得点者なし",
-    "last_round": "前ラウンド"
+    "continue": "続ける",
+    "see_results": "結果を見る"
   }
 }

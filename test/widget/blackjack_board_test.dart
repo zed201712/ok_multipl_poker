@@ -5,7 +5,7 @@ import 'package:ok_multipl_poker/entities/blackjack_state.dart';
 import 'package:ok_multipl_poker/play_session/blackjack_board_widget.dart';
 import 'package:ok_multipl_poker/play_session/blackjack_play_area.dart';
 import 'package:ok_multipl_poker/play_session/opponent_seat.dart';
-import 'package:ok_multipl_poker/play_session/sevens_table_grid.dart';
+import 'package:ok_multipl_poker/play_session/playing_card_image_widget.dart';
 import 'package:ok_multipl_poker/style/app_theme.dart';
 import 'package:ok_multipl_poker/widgets/game_table.dart';
 import 'package:ok_multipl_poker/widgets/player_avatar_widget.dart';
@@ -31,12 +31,14 @@ void main() {
   group('牌桌內容（BlackjackPlayArea）', () {
     var hits = 0;
     var stands = 0;
+    var continues = 0;
     var sendSucceeds = true;
 
-    Future<void> pumpArea(WidgetTester tester, BlackjackState state, {bool reset = true}) {
+    Future<void> pumpArea(WidgetTester tester, BlackjackState state, {bool reset = true, bool held = false}) {
       if (reset) {
         hits = 0;
         stands = 0;
+        continues = 0;
         sendSucceeds = true;
       }
       return pumpTable(
@@ -57,6 +59,7 @@ void main() {
                 stands++;
                 return sendSucceeds;
               },
+              onContinue: held ? () => continues++ : null,
             )),
           ),
         ),
@@ -144,71 +147,115 @@ void main() {
       expect(tester.widget<Text>(find.byKey(BlackjackPlayArea.myPointsKey)).data, '16');
     });
 
-    group('上回合', () {
+    group('停住的回合結果', () {
       final lastRound = [
         RoundEntry(uid: 'me', cards: const ['S10', 'S9'], scored: true),
         RoundEntry(uid: 'p2', cards: const ['C10', 'C8'], scored: false),
       ];
-      BlackjackState withLastRound({int round = 2}) =>
-          stateWith(hand: ['S10', 'S6']).copyWith(lastRound: lastRound, round: round);
+      BlackjackState withLastRound({int round = 2, String? winner}) =>
+          stateWith(hand: ['S10', 'S6']).copyWith(lastRound: lastRound, round: round, winner: winner);
 
-      testWidgets('第 1 回合還沒結束：沒有上回合按鈕，也沒有結果', (tester) async {
-        await pumpArea(tester, stateWith(hand: ['S10', 'S6']));
-        expect(find.byKey(BlackjackPlayArea.lastRoundKey), findsNothing);
-        expect(find.byType(BlackjackRoundResult), findsNothing);
-      });
-
-      testWidgets('有上回合：結果打開，同時還能要牌', (tester) async {
+      testWidgets('沒停住：不顯示上回合結果，也沒有繼續按鈕', (tester) async {
         await pumpArea(tester, withLastRound());
-        expect(find.byType(BlackjackRoundResult), findsOneWidget);
-        await tester.tap(find.byKey(BlackjackPlayArea.hitKey));
-        expect(hits, 1);
-      });
-
-      testWidgets('按上回合關掉，再按一次打開', (tester) async {
-        await pumpArea(tester, withLastRound());
-        await tester.tap(find.byKey(BlackjackPlayArea.lastRoundKey));
-        await tester.pump();
         expect(find.byType(BlackjackRoundResult), findsNothing);
-        await tester.tap(find.byKey(BlackjackPlayArea.lastRoundKey));
-        await tester.pump();
-        expect(find.byType(BlackjackRoundResult), findsOneWidget);
+        expect(find.byKey(BlackjackPlayArea.continueKey), findsNothing);
+        expect(find.byKey(BlackjackPlayArea.hitKey), findsOneWidget);
       });
 
-      testWidgets('關掉後同一回合的更新不打開；換回合自動打開', (tester) async {
-        await pumpArea(tester, withLastRound(round: 2));
-        await tester.tap(find.byKey(BlackjackPlayArea.lastRoundKey));
-        await tester.pump();
-        await pumpArea(tester, withLastRound(round: 2), reset: false);
-        expect(find.byType(BlackjackRoundResult), findsNothing);
-        await pumpArea(tester, withLastRound(round: 3), reset: false);
+      testWidgets('停住：顯示剛結束那回合的結果與「繼續」，沒有要牌／停牌；按下呼叫 onContinue', (tester) async {
+        await pumpArea(tester, withLastRound(round: 3), held: true);
         expect(find.byType(BlackjackRoundResult), findsOneWidget);
+        expect(find.byKey(BlackjackPlayArea.hitKey), findsNothing);
+        expect(find.byKey(BlackjackPlayArea.standKey), findsNothing);
+        expect(find.byKey(BlackjackPlayArea.roundKey), findsNothing);
+        expect(find.text('blackjack.continue'), findsOneWidget);
+        await tester.tap(find.byKey(BlackjackPlayArea.continueKey));
+        expect(continues, 1);
       });
 
-      testWidgets('6 人、結果打開、手上 5 張牌：版面放得下', (tester) async {
+      testWidgets('第 5 回合結束（已有 winner）：按鈕寫「看結算」', (tester) async {
+        await pumpArea(tester, withLastRound(round: 5, winner: 'me'), held: true);
+        expect(find.text('blackjack.see_results'), findsOneWidget);
+        expect(find.text('blackjack.continue'), findsNothing);
+      });
+
+      testWidgets('6 人、每人 5 張牌：版面放得下', (tester) async {
         final uids = ['me', 'p2', 'p3', 'p4', 'p5', 'p6'];
         final state = BlackjackState(
           participants: [
-            BlackjackPlayer(uid: 'me', name: 'Me', cards: const ['S2', 'S3', 'S4', 'S5', 'S6']),
-            for (final uid in uids.skip(1)) BlackjackPlayer(uid: uid, name: 'Player $uid', cards: const ['C2', 'C3']),
+            for (final uid in uids) BlackjackPlayer(uid: uid, name: 'Player $uid', cards: const ['C2', 'C3']),
           ],
           seats: uids,
           deck: const ['D2'],
           round: 2,
-          lastRound: [for (final uid in uids) RoundEntry(uid: uid, cards: const ['H10', 'H9', 'H5'], scored: false)],
+          lastRound: [
+            for (final uid in uids) RoundEntry(uid: uid, cards: const ['H2', 'H3', 'H4', 'H5', 'H6'], scored: false)
+          ],
         );
-        await pumpArea(tester, state);
+        await pumpArea(tester, state, held: true);
         expect(find.byType(BlackjackRoundResult), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('文字對比度與上回合按鈕的點擊範圍', (tester) async {
-        await pumpArea(tester, withLastRound());
+      testWidgets('文字對比度與繼續按鈕的點擊範圍', (tester) async {
+        await pumpArea(tester, withLastRound(), held: true);
         await expectLater(tester, meetsGuideline(textContrastGuideline));
-        final button = tester.getSize(find.byKey(BlackjackPlayArea.lastRoundKey));
+        final button = tester.getSize(find.byKey(BlackjackPlayArea.continueKey));
         expect(button.width, greaterThanOrEqualTo(48));
         expect(button.height, greaterThanOrEqualTo(48));
       });
+    });
+  });
+
+  group('停住的時機（blackjackRoundEnded）', () {
+    final base = stateWith(hand: ['S10', 'S6']);
+    final ended = [RoundEntry(uid: 'me', cards: const ['S10', 'S9'], scored: true)];
+
+    test('第一次顯示不停', () {
+      expect(blackjackRoundEnded(null, base.copyWith(lastRound: ended, round: 3)), isFalse);
+    });
+
+    test('同一回合的更新不停', () {
+      expect(blackjackRoundEnded(base, base.copyWith(deck: const [])), isFalse);
+    });
+
+    test('回合數增加（回合結束、發了新牌）就停', () {
+      expect(blackjackRoundEnded(base, base.copyWith(lastRound: ended, round: 3)), isTrue);
+    });
+
+    test('第 5 回合結束（有了 winner）就停', () {
+      final round5 = base.copyWith(round: 5);
+      expect(blackjackRoundEnded(round5, round5.copyWith(lastRound: ended, winner: 'me')), isTrue);
+    });
+
+    test('重開（回到第 1 回合、沒有上回合）不停', () {
+      final finished = base.copyWith(round: 5, lastRound: ended, winner: 'me');
+      final restarted = BlackjackState(participants: base.participants, seats: base.seats, deck: const [], round: 1);
+      expect(blackjackRoundEnded(finished, restarted), isFalse);
+    });
+  });
+
+  group('停住時顯示的狀態（blackjackHeldView）', () {
+    test('每人的牌換成那回合的牌、都算已停、沒有決定；總分與回合數不變', () {
+      final state = BlackjackState(
+        participants: [
+          BlackjackPlayer(uid: 'me', name: 'Me', cards: const ['S2', 'S3'], decision: 'hit', score: 2),
+          BlackjackPlayer(uid: 'p2', name: 'P2', cards: const ['C2', 'C3'], score: 1),
+        ],
+        seats: const ['me', 'p2'],
+        deck: const [],
+        round: 3,
+        lastRound: [
+          RoundEntry(uid: 'me', cards: const ['S10', 'S9'], scored: true),
+          RoundEntry(uid: 'p2', cards: const ['C10', 'C8', 'C7'], scored: false),
+        ],
+      );
+      final view = blackjackHeldView(state);
+      expect(view.player('me').cards, ['S10', 'S9']);
+      expect(view.player('p2').cards, ['C10', 'C8', 'C7']);
+      expect(view.participants.every((p) => p.stood && p.decision.isEmpty), isTrue);
+      expect([view.player('me').score, view.player('p2').score], [2, 1]);
+      expect(view.round, 3);
     });
   });
 
@@ -218,7 +265,7 @@ void main() {
     Finder inRow(String uid, Finder matching) =>
         find.descendant(of: find.byKey(BlackjackRoundResult.rowKey(uid)), matching: matching);
 
-    testWidgets('每人一格：點數，得分的人標 +1；不放牌', (tester) async {
+    testWidgets('每人一列：那回合的牌、點數，得分的人標 +1', (tester) async {
       await pumpTable(
         tester,
         Center(
@@ -235,7 +282,7 @@ void main() {
       expect(inRow('p2', find.text('18')), findsOneWidget);
       expect(inRow('p2', find.text('+1')), findsNothing);
       expect(find.text('blackjack.no_one_scored'), findsNothing);
-      expect(find.byType(SevensCardFace), findsNothing);
+      expect(inRow('me', find.byType(PlayingCardImageWidget)), findsNWidgets(2));
     });
 
     testWidgets('爆牌寫「爆 N」', (tester) async {

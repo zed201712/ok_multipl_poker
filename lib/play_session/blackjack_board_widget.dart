@@ -38,6 +38,21 @@ List<SeatSlot> blackjackSeatSlots(int opponents) => switch (opponents) {
       _ => [SeatSlot.right, SeatSlot.topRight, SeatSlot.topCenter, SeatSlot.topLeft, SeatSlot.left],
     };
 
+/// 從 [before] 到 [after] 有沒有一回合結束（發了新牌，或第 5 回合打完）；[before] 為 null 是第一次顯示，不算。
+/// 見 docs/specs/blackjack-board.md「回合結果（停住）」。
+bool blackjackRoundEnded(BlackjackState? before, BlackjackState after) {
+  if (before == null || after.lastRound.isEmpty) return false;
+  return after.round > before.round || (before.winner == null && after.winner != null);
+}
+
+/// 停住時畫面用的狀態：每人的牌換成剛結束那回合的牌，都算已停。
+BlackjackState blackjackHeldView(BlackjackState state) {
+  final cards = {for (final r in state.lastRound) r.uid: r.cards};
+  return state.copyWith(participants: [
+    for (final p in state.participants) p.copyWith(cards: cards[p.uid] ?? p.cards, stood: true, decision: ''),
+  ]);
+}
+
 /// 21 點的結算列：名次依總分、第 5 回合的牌、總分。見 docs/specs/blackjack-board.md「結算與慶祝」。
 List<ResultRow> blackjackResultRows(BlackjackState state, BlackjackDelegate delegate, Set<String>? roomMemberIds) => [
       for (final uid in state.seats)
@@ -84,7 +99,10 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
   late final String _userId;
 
   bool _duringCelebration = false;
-  GameStatus _previousGameStatus = GameStatus.idle;
+
+  /// 最新收到的狀態；[_held] 不是 null 時畫面停在它剛結束那回合的結果。
+  TurnBasedGameState<BlackjackState>? _latest;
+  TurnBasedGameState<BlackjackState>? _held;
 
   /// Last seen round and card counts; null before the first state.
   int? _shownRound;
@@ -109,7 +127,6 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
     _gameStateSubscription = _gameController.gameStateStream.listen((gameState) {
       if (gameState == null) return;
       _onState(gameState);
-      _previousGameStatus = gameState.gameStatus;
     });
 
     final roomId = widget.roomId;
@@ -121,12 +138,37 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
   }
 
   void _onState(TurnBasedGameState<BlackjackState> gameState) {
-    final state = gameState.customState;
-    if (state.participants.isEmpty) return;
-    if (_previousGameStatus == GameStatus.playing && gameState.gameStatus == GameStatus.finished) {
-      if (state.participants.any((p) => p.uid == _userId) && _delegate.rankOf(state, _userId) == 1) _celebrate();
+    if (gameState.customState.participants.isEmpty) return;
+    final before = _latest;
+    _latest = gameState;
+    if (_held != null) return;
+    if (blackjackRoundEnded(before?.customState, gameState.customState)) {
+      setState(() => _held = gameState);
+    } else {
+      _show(gameState.customState);
     }
+  }
 
+  /// 放開停住的結果，改顯示最新狀態；最新狀態又有更新的回合結果就接著停在那裡。
+  void _continue() {
+    final held = _held!;
+    final latest = _latest!;
+    if (blackjackRoundEnded(held.customState, latest.customState)) {
+      setState(() => _held = latest);
+      return;
+    }
+    setState(() => _held = null);
+    _show(latest.customState);
+    final state = latest.customState;
+    if (latest.gameStatus == GameStatus.finished &&
+        state.participants.any((p) => p.uid == _userId) &&
+        _delegate.rankOf(state, _userId) == 1) {
+      _celebrate();
+    }
+  }
+
+  /// 畫面開始顯示 [state]：比對上次顯示的牌數，播發牌動畫。
+  void _show(BlackjackState state) {
     final counts = {for (final p in state.participants) p.uid: p.cards.length};
     final newRound = _shownRound != null && state.round != _shownRound;
     if (_shownRound != null) {
@@ -186,7 +228,7 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
                 ),
               );
             }
-            return _gameUI(gameState);
+            return _gameUI(_held ?? gameState);
           },
         ));
   }
@@ -200,7 +242,8 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
       };
 
   Widget _gameUI(TurnBasedGameState<BlackjackState> gameState) {
-    final state = gameState.customState;
+    final holding = _held != null;
+    final state = holding ? blackjackHeldView(gameState.customState) : gameState.customState;
     final settings = context.watch<SettingsController>();
     final onTable = Theme.of(context).extension<GameTableColors>()!.onTable;
     final me = state.player(_userId);
@@ -240,7 +283,7 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
                   Positioned.fromRect(
                     rect: _table,
                     child: GameTable(
-                      child: gameState.gameStatus == GameStatus.finished
+                      child: !holding && gameState.gameStatus == GameStatus.finished
                           ? Center(
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
@@ -259,6 +302,7 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
                               myId: _userId,
                               onHit: _gameController.hit,
                               onStand: _gameController.stand,
+                              onContinue: holding ? _continue : null,
                             ),
                     ),
                   ),

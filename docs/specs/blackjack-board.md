@@ -1,11 +1,11 @@
 # 21 點對局畫面
 
-路由 `/blackjack` 的畫面：載入中、對局中的牌桌（上方回合數與牌堆、下方自己的手牌與要牌／停牌按鈕）、圍坐的最多 5 位對手、牌桌內可開關的上回合結果，以及 5 回合後的結算。外框、牌桌、頭像沿用接龍（見 [sevens-board.md](sevens-board.md)）；規則見 [blackjack-rules.md](blackjack-rules.md)。
+路由 `/blackjack` 的畫面：載入中、對局中的牌桌（上方回合數與牌堆、下方自己的手牌與要牌／停牌按鈕）、圍坐的最多 5 位對手、每回合結束時停住的回合結果，以及 5 回合後的結算。外框、牌桌、頭像沿用接龍（見 [sevens-board.md](sevens-board.md)）；規則見 [blackjack-rules.md](blackjack-rules.md)。
 
 ## 相關檔案
 - `lib/play_session/blackjack_play_session_screen.dart` — 外框：背景圖、`BlackjackBoardWidget`、右下設定按鈕
-- `lib/play_session/blackjack_board_widget.dart` — 進房／單機開局、載入中畫面、對局版面與對手座位位置（`blackjackSeatSlots`）、結算面板（`blackjackResultRows`）、慶祝效果
-- `lib/play_session/blackjack_play_area.dart` — 牌桌內的內容：回合數與牌堆、上回合按鈕與結果（`BlackjackRoundResult`）、提示橫幅、自己的手牌與點數、要牌／停牌按鈕
+- `lib/play_session/blackjack_board_widget.dart` — 進房／單機開局、載入中畫面、對局版面與對手座位位置（`blackjackSeatSlots`）、停住回合結果（`blackjackHeldView`）、結算面板（`blackjackResultRows`）、慶祝效果
+- `lib/play_session/blackjack_play_area.dart` — 牌桌內的內容：回合數與牌堆、提示橫幅、自己的手牌與點數、要牌／停牌按鈕；停住時的回合結果（`BlackjackRoundResult`）與繼續按鈕
 - `lib/play_session/opponent_seat.dart` — 對手座位，21 點用 `OpponentSeat.blackjack`
 
 共用元件（`GameTable`、`GameTableTheme`、`OpponentSeat`、`TurnLabel`、`PlayerAvatarWidget`、`GameResultPanel`、牌圖）見 [big-two-board.md](big-two-board.md#共用元件)。
@@ -23,9 +23,9 @@
 ┌──────────────────────── 896 × 414 ─────────────────────────┐
 │ ░░░░░░  [上左]       [上中]        [上右]     ░░░░░░░░░░░ │
 │ ░░░░░ ╭──────────────── 牌桌 ───────────────────╮ ░░░░░░░ │
-│ [左]  │ [上回合]   第 2 / 5 回合   🂠             │ [右]    │
-│ ░░░░░ │  第 1 回合結果                           │ ░░░░░░░ │
-│ ░░░░░ │  [A 20 +1] [B 爆 24] [C 18]              │ ░░░░░░░ │
+│ [左]  │            第 2 / 5 回合   🂠             │ [右]    │
+│ ░░░░░ │                                          │ ░░░░░░░ │
+│ ░░░░░ │                                          │ ░░░░░░░ │
 │ ░░░░░ │      [提示橫幅]                           │ ░░░░░░░ │
 │ [我]  │   7 / 17   ▯▯        [要牌] [停牌]        │ ░░░░░░░ │
 │總分 1 │                                          │ ░░░░░░░ │
@@ -72,18 +72,34 @@
 ### 動畫
 - 發牌：某位玩家的 `cards` 多了一張時，新牌從牌堆飛到自己的手牌或那位對手的座位，0.3 秒；同一步好幾個人要牌時同時飛。每回合開始的兩張也一樣。第一次顯示時不播。
 
-### 回合結果
-- 牌桌內、回合數那一排下方、提示橫幅上方，放上回合的結果，不擋牌桌內的操作。內容取自 `lastRound`：
-  - 標題「第 N 回合結果」（`blackjack.round_result`，N 是剛結束的回合，即 `round - 1`）；所有人都爆牌時標題後面接「沒有人得分」（`blackjack.no_one_scored`）。
-  - 每人一格，依座位順序左到右排，放不下換行（最多 6 人兩排）：名稱、點數（爆牌寫「爆 N」），得分的人後面寫「+1」並加 `currentTurn` 色框。不放牌。
-- 開關：回合數那一排的最左邊有「上回合」按鈕（`blackjack.last_round`，次要按鈕、歷史圖示），點一下打開或關掉結果。
-  - 一進畫面是打開的；`round` 增加時（每回合結束）自動打開，不管之前有沒有關掉。
-  - `lastRound` 為空（第 1 回合還沒結束）時，按鈕和結果都不顯示。
-- 第 5 回合結束直接進結算，不另外顯示回合結果。
+### 回合結果（停住）
+每回合結束時畫面停在那一回合的結果，按「繼續」才顯示新回合。只停畫面，狀態照常更新（規則見 [blackjack-rules.md](blackjack-rules.md#回合結束)）。
+
+```
+╭──────────────────── 牌桌 ────────────────────╮
+│                第 2 回合結果                   │
+│   Alice   🂧🂭🂤      21     +1                  │
+│   Bob     🂩🂨🂦      爆 23                      │
+│   我      🂪🂨        18                          │
+│                               [ 繼續 ]        │
+╰───────────────────────────────────────────────╯
+```
+
+- 停住的時機：收到的狀態 `round` 比畫面上的大（回合結束、發了新牌），或由 playing 變成 finished（第 5 回合結束）。第一次顯示時不停。
+- 停住時畫面用的是停住那一刻收到的狀態，之後收到的新狀態先不顯示：
+  - 牌桌內換成結果（`BlackjackRoundResult`），內容取自 `lastRound`：
+    - 標題「第 N 回合結果」（`blackjack.round_result`，N 是剛結束的回合）；所有人都爆牌時標題後面接「沒有人得分」（`blackjack.no_one_scored`）。
+    - 每人一列，依座位順序：名稱、那回合的牌（小張）、點數（爆牌寫「爆 N」，`error` 色），得分的人後面寫「+1」並加 `currentTurn` 色框。放不下時整塊等比縮小。
+    - 右下是「繼續」（`blackjack.continue`，主要按鈕）；第 5 回合結束時改成「看結算」（`blackjack.see_results`）。
+  - 對手座位用那回合的牌顯示：數字一行與最上方的徽章（爆牌／21／停牌 N）同「對手座位」；總分已含這回合的分。
+  - 頭像下方不顯示「輪到你了」。
+- 按下按鈕：改顯示最新的狀態。新回合的發牌動畫在這時才播。
+  - 最新狀態又有更新的回合結果時（停住期間別人打完了下一回合，只有自己起手 21 時可能發生），接著停在那一回合的結果。
+- 停住期間別人可以先決定新回合的第一步；所有沒停的人都決定了這一步才生效，所以自己不會被跳過。
 
 ### 結算與慶祝
-- 遊戲狀態由 playing 變為 finished 時，自己是名次 1 才在 0.5 秒後放全螢幕彩帶並播放 `congrats` 音效，持續 2 秒。
-- 牌桌中央顯示[結算面板](result-panel.md)，取代牌桌內的內容。每列：
+- 第 5 回合的結果按「看結算」後，自己是名次 1 才在 0.5 秒後放全螢幕彩帶並播放 `congrats` 音效，持續 2 秒。
+- 按「看結算」後，牌桌中央顯示[結算面板](result-panel.md)，取代牌桌內的內容。每列：
   - 名次：[blackjack-rules.md](blackjack-rules.md#結束與名次) 的名次，同分同名次。
   - 牌：第 5 回合的牌；數字：總分。
   - 電腦玩家不用請求重開。

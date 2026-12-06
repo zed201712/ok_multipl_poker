@@ -16,7 +16,8 @@ import 'BotContext.dart';
 
 /// 21 點的控制器：送出動作、單機的電腦玩家，見 docs/specs/blackjack-rules.md「控制器」。
 class FirestoreBlackjackController {
-  static const _botId = 'bot_1';
+  /// 單機的電腦玩家人數。
+  static const _botCount = 1;
 
   late final Stream<TurnBasedGameState<BlackjackState>?> gameStateStream;
 
@@ -25,8 +26,8 @@ class FirestoreBlackjackController {
 
   late final FirestoreTurnBasedGameController<BlackjackState> _gameController;
 
-  /// 單機的 1 個電腦玩家，由 [_botContext] 驅動；線上不補電腦玩家。
-  late final BlackjackAI _bot;
+  /// 單機的電腦玩家，由 [_botContext] 驅動；線上不補電腦玩家。
+  final List<BlackjackAI> _bots = [];
   late final BotContext<BlackjackState> _botContext;
 
   late GamePlayStrategy _gamePlayStrategy;
@@ -45,8 +46,16 @@ class FirestoreBlackjackController {
     );
     gameStateStream = _gameController.gameStateStream;
 
-    // 套用在 BotContext 當下的狀態上，不會蓋掉使用者在電腦玩家思考時做的決定。
-    _bot = BlackjackAI(aiUserId: _botId, onAction: (action) => _botContext.sendAction(action, playerId: _botId));
+    final botsInfo = <ParticipantInfo>[];
+    for (int i = 1; i <= _botCount; i++) {
+      final aiUserId = 'bot_$i';
+      botsInfo.add(ParticipantInfo(id: aiUserId, name: 'Bot $i', avatarNumber: i));
+      // 套用在 BotContext 當下的狀態上，不會蓋掉使用者在電腦玩家思考時做的決定。
+      _bots.add(BlackjackAI(
+        aiUserId: aiUserId,
+        onAction: (action) => _botContext.sendAction(action, playerId: aiUserId),
+      ));
+    }
 
     _botContext = BotContext<BlackjackState>(
       userInfo: ParticipantInfo(
@@ -54,11 +63,15 @@ class FirestoreBlackjackController {
         name: settingsController.playerName.value,
         avatarNumber: settingsController.playerAvatarNumber.value,
       ),
-      botsInfo: [ParticipantInfo(id: _botId, name: 'Bot 1', avatarNumber: 1)],
+      botsInfo: botsInfo,
       controller: _gameController,
       delegate: delegate,
       initialCustomState: BlackjackState(participants: [], seats: [], deck: [], round: 1),
-      onBotsAction: (gameState, roomState) => _bot.updateState(gameState),
+      onBotsAction: (gameState, roomState) {
+        for (final bot in _bots) {
+          bot.updateState(gameState);
+        }
+      },
     );
 
     _gamePlayStrategy = OnlineMultiplayerStrategy<BlackjackState>(_gameController);
@@ -104,6 +117,9 @@ class FirestoreBlackjackController {
 
   void dispose() {
     _gameController.dispose();
-    _bot.dispose();
+    for (final bot in _bots) {
+      bot.dispose();
+    }
+    _bots.clear();
   }
 }

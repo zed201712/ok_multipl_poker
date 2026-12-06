@@ -78,6 +78,7 @@
     "my_score": "總分 {}",
     "round_result": "第 {} 回合結果",
     "no_one_scored": "沒有人得分",
-    "last_round": "上回合"
+    "continue": "繼續",
+    "see_results": "看結算"
   }
 }
