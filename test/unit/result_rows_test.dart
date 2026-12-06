@@ -1,12 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ok_multipl_poker/entities/blackjack_player.dart';
+import 'package:ok_multipl_poker/entities/blackjack_state.dart';
 import 'package:ok_multipl_poker/entities/big_two_player.dart';
 import 'package:ok_multipl_poker/entities/big_two_state.dart';
 import 'package:ok_multipl_poker/entities/poker_99_state.dart';
 import 'package:ok_multipl_poker/entities/poker_player.dart';
 import 'package:ok_multipl_poker/entities/sevens_player.dart';
 import 'package:ok_multipl_poker/entities/sevens_state.dart';
+import 'package:ok_multipl_poker/game_internals/blackjack_delegate.dart';
 import 'package:ok_multipl_poker/game_internals/sevens_delegate.dart';
 import 'package:ok_multipl_poker/play_session/big_two_board_widget.dart';
+import 'package:ok_multipl_poker/play_session/blackjack_board_widget.dart';
 import 'package:ok_multipl_poker/play_session/game_result_panel.dart';
 import 'package:ok_multipl_poker/play_session/poker_99_board_widget.dart';
 import 'package:ok_multipl_poker/play_session/sevens_board_widget.dart';
@@ -125,6 +129,33 @@ void main() {
       final rows = sevensResultRows(state, SevensDelegate(), {'me'});
       expect(rows.firstWhere((r) => r.uid == 'bot_1').left, isFalse);
       expect(rows.firstWhere((r) => r.uid == 'p2').left, isTrue);
+    });
+  });
+
+  group('21點結算列', () {
+    // 總分 me 3、p2 3、bot_1 1 → 名次 1、1、3
+    final state = BlackjackState(
+      participants: [
+        BlackjackPlayer(uid: 'me', name: 'Me', cards: const ['S10', 'S9'], stood: true, score: 3),
+        BlackjackPlayer(uid: 'p2', name: 'P2', cards: const ['D10', 'D8'], stood: true, score: 3),
+        BlackjackPlayer(uid: 'bot_1', name: 'Bot 1', cards: const ['C10', 'C9', 'C5'], stood: true, score: 1, isBot: true),
+      ],
+      seats: const ['me', 'p2', 'bot_1'],
+      deck: const [],
+      round: 5,
+      winner: 'me,p2',
+    );
+
+    test('名次依總分，同分同名次；牌是第 5 回合的牌，數字是總分', () {
+      final rows = blackjackResultRows(state, BlackjackDelegate(), null);
+      expect(rows.map((r) => (r.uid, r.rank, r.number)), [('me', 1, '3'), ('p2', 1, '3'), ('bot_1', 3, '1')]);
+      expect(rows[2].cards, ['C10', 'C9', 'C5']);
+    });
+
+    test('不在房間成員裡的真人算離開，電腦玩家不算', () {
+      final rows = blackjackResultRows(state, BlackjackDelegate(), {'me'});
+      expect(rows.firstWhere((r) => r.uid == 'p2').left, isTrue);
+      expect(rows.firstWhere((r) => r.uid == 'bot_1').left, isFalse);
     });
   });
 }

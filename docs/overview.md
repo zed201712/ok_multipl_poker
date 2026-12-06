@@ -1,17 +1,18 @@
 # 專案概覽
 
-用 Flutter 開發的多人撲克遊戲平台，目前包含「大老二 (Big Two)」、「Poker 99」與「接龍 (Sevens)」三款遊戲。以 Firebase Firestore 同步多人對局，也可以和電腦玩家單機對戰。
+用 Flutter 開發的多人撲克遊戲平台，目前包含「大老二 (Big Two)」、「Poker 99」、「接龍 (Sevens)」與「21點 (Blackjack)」四款遊戲。以 Firebase Firestore 同步多人對局，也可以和電腦玩家單機對戰。
 
 ## 功能與畫面
 
 | 畫面/功能 | 路由 | 用途 | 對應檔案 |
 |---|---|---|---|
 | 主選單 | `/` | 進入點：快速配對、選擇遊戲、進入設定 | `lib/main_menu/main_menu_screen.dart` |
-| 等待畫面 | `/match?game=` | 三款遊戲與快速配對共用：自動找房／開房、人數、開始、離開；開打後導到遊戲桌 | `lib/play_session/matching_screen.dart` |
+| 等待畫面 | `/match?game=` | 所有遊戲與快速配對共用：自動找房／開房、人數、開始、離開；開打後導到遊戲桌 | `lib/play_session/matching_screen.dart` |
 | 大老二對局 | `/play?room=` | 大老二遊戲桌面：發牌、出牌、玩家互動 | `lib/play_session/play_session_screen.dart` |
 | 結算畫面 | `/play/won` | 遊戲結束後顯示勝負與分數 | `lib/win_game/win_game_screen.dart` |
 | Poker 99 對局 | `/poker99?room=` | Poker 99 遊戲桌面：點數加總與功能牌 | `lib/play_session/poker_99_play_session_screen.dart` |
 | 接龍對局 | `/sevens?room=` | 接龍遊戲桌面：四列接龍、出牌與蓋牌、結算 | `lib/play_session/sevens_play_session_screen.dart` |
+| 21點對局 | `/blackjack?room=` | 21點遊戲桌面：同時要牌／停牌、回合結果、5 回合總分結算 | `lib/play_session/blackjack_play_session_screen.dart` |
 | 系統設定 | `/settings` | 音效、音樂、暱稱、頭像、牌面主題、語言等 | `lib/settings/settings_screen.dart` |
 
 路由定義在 `lib/router.dart`。遊戲桌帶 `?room=` 時進那間線上房，沒帶時開單機局。
@@ -35,19 +36,19 @@
 |   房間：FirestoreRoomStateController（共用 rooms 集合、配對、房主請求） |
 |         matchmaking（我該待哪間、房主判斷加入；純 Dart）                 |
 |   對局：FirestoreBigTwoController / FirestorePoker99Controller /        |
-|         FirestoreSevensController                                       |
+|         FirestoreSevensController / FirestoreBlackjackController        |
 |         └ 透過 GamePlayStrategy 切換：                                   |
 |             線上 → FirestoreTurnBasedGameController (Firestore)          |
 |             單機 → BotContext (本地)                                     |
-|   電腦玩家：big_two_ai/、poker_99_ai/、sevens_ai/                        |
+|   電腦玩家：big_two_ai/、poker_99_ai/、sevens_ai/、blackjack_ai/         |
 +-----------------------------------+-------------------------------------+
                                     |
 +-----------------------------------v-------------------------------------+
 | 核心數據與規則層 (Core & Data)                                           |
 |   entities/        Room、GameType、Participant、BigTwoState、Poker99State、|
-|                    SevensState（JSON）                                  |
+|                    SevensState、BlackjackState（JSON）                  |
 |   game_internals/  牌組、牌型、BigTwoDelegate、Poker99Delegate、        |
-|                    SevensDelegate（純 Dart）                            |
+|                    SevensDelegate、BlackjackDelegate（純 Dart）         |
 +-------------------------------------------------------------------------+
 外部：Firebase Firestore（狀態同步）、Firebase Auth、shared_preferences（設定）
 ```
@@ -87,7 +88,9 @@ Flutter (Mobile/Web)、Provider、Firebase Firestore & Auth、Go Router、Easy L
 | [specs/sevens-rules.md](specs/sevens-rules.md) | 接龍規則：能出的牌、出牌／蓋牌、回合、計分與名次 |
 | [specs/sevens-ai.md](specs/sevens-ai.md) | 接龍電腦玩家的出牌與蓋牌策略 |
 | [specs/sevens-board.md](specs/sevens-board.md) | 接龍對局畫面 |
-| [specs/result-panel.md](specs/result-panel.md) | 三款遊戲共用的結算面板：名次、自己優先、已離開的人 |
+| [specs/blackjack-rules.md](specs/blackjack-rules.md) | 21點規則：點數、同時決定要牌／停牌、回合得分、5 回合名次、電腦玩家 |
+| [specs/blackjack-board.md](specs/blackjack-board.md) | 21點對局畫面 |
+| [specs/result-panel.md](specs/result-panel.md) | 所有遊戲共用的結算面板：名次、自己優先、已離開的人 |
 | [specs/settings.md](specs/settings.md) | 設定、個人化、多國語言、License |
 | [specs/error-messages.md](specs/error-messages.md) | 錯誤訊息的顯示 |
 | [specs/debug-connection.md](specs/debug-connection.md) | debug build 的連線除錯視窗：Firestore 完整狀態與變動標示 |

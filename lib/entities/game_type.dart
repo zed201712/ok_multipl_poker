@@ -4,7 +4,8 @@ import 'package:collection/collection.dart';
 enum GameType {
   bigTwo('big_two', 4),
   poker99('poker_99', 6),
-  sevens('sevens', 4);
+  sevens('sevens', 4),
+  blackjack('blackjack', 6);
 
   const GameType(this.id, this.maxPlayers);
 

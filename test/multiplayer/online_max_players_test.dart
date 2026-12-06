@@ -12,6 +12,7 @@ void main() {
     (GameType.bigTwo, 'big_two', 4),
     (GameType.poker99, 'poker_99', 6),
     (GameType.sevens, 'sevens', 4),
+    (GameType.blackjack, 'blackjack', 6),
   ]) {
     test('$id 配對開房：gameType = $id，最多 $max 人', () async {
       final store = FakeFirebaseFirestore();

@@ -68,8 +68,10 @@ class BotContext<T extends TurnBasedCustomState> {
     onBotsAction(_turnBasedGameState, _roomState);
   }
 
-  void sendAction(String action, {Map<String, dynamic>? payload}) {
-    final newState = _delegate.processAction(_roomState.room!, _turnBasedGameState.customState, action, userInfo.id, payload ?? {});
+  /// 以 [playerId]（預設是使用者）的身分，在目前的狀態上套用一個動作。
+  void sendAction(String action, {Map<String, dynamic>? payload, String? playerId}) {
+    final newState = _delegate.processAction(
+        _roomState.room!, _turnBasedGameState.customState, action, playerId ?? userInfo.id, payload ?? {});
     updateStateAndAddStream(newState);
   }
 

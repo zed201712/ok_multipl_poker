@@ -56,5 +56,22 @@
     "confirm_cover": "もう一度タップで伏せる：罰 {} 点",
     "my_covered": "伏せ {}｜罰 {} 点",
     "my_covered_cards": "伏せたカード"
+  },
+  "blackjack": {
+    "title": "ブラックジャック",
+    "round": "第 {} / {} ラウンド",
+    "hit": "ヒット",
+    "stand": "スタンド",
+    "hint_decide": "ヒットかスタンド？",
+    "hint_waiting": "他のプレイヤーを待っています…",
+    "status_thinking": "考え中",
+    "status_decided": "決定済み",
+    "status_stand": "スタンド",
+    "status_bust": "バースト",
+    "status_21": "21",
+    "bust_points": "バースト {}",
+    "my_score": "合計 {}",
+    "round_result": "第 {} ラウンドの結果",
+    "no_one_scored": "得点者なし"
   }
 }

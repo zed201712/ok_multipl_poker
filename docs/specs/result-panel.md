@@ -1,10 +1,10 @@
 # 結算面板
 
-三款遊戲（大老二、Poker 99、接龍）對局結束時共用的結算面板：每位玩家一列，依名次由上到下，可以重新開始或離開。名次由各遊戲的規則決定，見各遊戲的「結算」一節。
+所有遊戲（大老二、Poker 99、接龍、21點）對局結束時共用的結算面板：每位玩家一列，依名次由上到下，可以重新開始或離開。名次由各遊戲的規則決定，見各遊戲的「結算」一節。
 
 ## 相關檔案
 - `lib/play_session/game_result_panel.dart` — 面板、結算列 `ResultRow`、排序 `orderForViewer`
-- `lib/play_session/big_two_board_widget.dart`、`poker_99_board_widget.dart`、`sevens_board_widget.dart` — 各自把遊戲狀態轉成結算列（`bigTwoResultRows`、`poker99ResultRows`、`sevensResultRows`）
+- `lib/play_session/big_two_board_widget.dart`、`poker_99_board_widget.dart`、`sevens_board_widget.dart`、`blackjack_board_widget.dart` — 各自把遊戲狀態轉成結算列（`bigTwoResultRows`、`poker99ResultRows`、`sevensResultRows`、`blackjackResultRows`）
 
 ## 行為
 

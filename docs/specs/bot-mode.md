@@ -7,7 +7,7 @@
 - `lib/multiplayer/strategy/online_multiplayer_strategy.dart` — 線上模式，轉呼叫 `FirestoreTurnBasedGameController`。
 - `lib/multiplayer/strategy/bot_game_strategy.dart` — 單機模式，轉呼叫 `BotContext`。
 - `lib/multiplayer/BotContext.dart` — 本機虛擬房間：保存房間與遊戲狀態、套用動作、通知機器人。
-- `lib/multiplayer/firestore_big_two_controller.dart`、`firestore_poker_99_controller.dart`、`firestore_sevens_controller.dart` — 遊戲控制器：建立機器人與 `BotContext`，決定何時切換模式。
+- `lib/multiplayer/firestore_big_two_controller.dart`、`firestore_poker_99_controller.dart`、`firestore_sevens_controller.dart`、`firestore_blackjack_controller.dart` — 遊戲控制器：建立機器人與 `BotContext`，決定何時切換模式。
 - `lib/play_session/matching_screen.dart` — 等待畫面：只有自己時按「開始」導到不帶房號的遊戲桌。
 
 ## 行為
@@ -29,7 +29,7 @@
 | `sendGameAction` | 送 `game_action` 請求 | 本機套用動作 |
 | `leaveRoom` | 見 [房間](room.md) | 不做事 |
 
-遊戲畫面送出的動作名稱與 payload 兩種模式相同：大老二是 `play_cards {cards}`、`pass_turn`；接龍是 `play_card {card}`、`cover_card {card}`；99 是 `play_cards`，payload 為 `Poker99PlayPayload`。
+遊戲畫面送出的動作名稱與 payload 兩種模式相同：大老二是 `play_cards {cards}`、`pass_turn`；接龍是 `play_card {card}`、`cover_card {card}`；21點是 `hit`、`stand`（payload 為空，所有人同時決定）；99 是 `play_cards`，payload 為 `Poker99PlayPayload`。
 
 同樣的初始狀態與同一串動作，兩種模式在開局後與每個動作後推上 `gameStateStream` 的狀態相同（線上是每位玩家看到的狀態）；由差異測試 `test/differential/bot_vs_online_test.dart` 驗證。
 
@@ -39,6 +39,7 @@
 | 大老二 | 3 | `bot_1..3` / `Bot 1..3` | `BigTwoPlayCardsAI`（策略見 [大老二 AI](big-two-ai.md)） |
 | 99 | 2 | `bot_1..2` / `bot_1..2` | `Poker99AI`（策略見 [Poker 99 規則](poker-99-rules.md)） |
 | 接龍 | 3 | `bot_1..3` / `Bot 1..3` | `SevensAI`（策略見 [接龍 AI](sevens-ai.md)）；接龍線上不到 4 人時也由 bot 補位，由房主驅動，見 [接龍規則](sevens-rules.md#控制器接龍特有部分) |
+| 21點 | 1 | `bot_1` / `Bot 1` | `BlackjackAI`（策略見 [21點規則](blackjack-rules.md#電腦玩家blackjackai)）；線上不補 |
 
 avatarNumber 依序為 1..n。使用者資料取自建立控制器當下的 Firebase uid 與 [設定](settings.md) 的名稱、頭像。
 
@@ -47,6 +48,7 @@ avatarNumber 依序為 1..n。使用者資料取自建立控制器當下的 Fire
 - **開局**（`:76-91`）：`initializeGame` 產生狀態，設為 `playing`，先推上 `gameStateStream`，再訂閱它。訂閱時會收到剛推的開局狀態，之後串流每推一次狀態就通知機器人一次，所以開局只通知機器人一次。
 - **使用者動作**（`:71-74`）：以使用者 uid 呼叫 delegate 的 `processAction`，把結果推上 `gameStateStream`。
 - **機器人動作**：機器人透過 `onAction` 回呼呼叫 `updateStateAndAddStream`（`:101-104`），同樣推上 `gameStateStream`，進而再通知下一個機器人。
+  - 21 點大家同時決定，機器人思考的 300 ms 內使用者可能已經決定，所以 `BlackjackAI` 只回報動作名稱，由控制器呼叫 `sendAction(name, playerId: botId)`，在 `BotContext` 當下的狀態上以機器人的身分套用；不帶 `playerId` 時是使用者。
 - **狀態推導**（`:93-100`）：`currentPlayerId`、`winner` 直接取自 `customState`；`winner` 非 `null` 時為 `finished`，否則為 `playing`。
 - **通知條件**（`:66-69`、控制器的 `onBotsAction`）：房間已建立且已開局時，才把目前狀態交給「輪到自己的機器人」；遊戲結束時交給所有機器人，讓它們送出 `request_restart`。
 - 推上串流用的是 `FirestoreTurnBasedGameController.debugLocalAddStream`，只更新本機串流，不寫 Firestore。

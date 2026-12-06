@@ -9,6 +9,7 @@ import 'package:ok_multipl_poker/play_session/matching_screen.dart';
 import 'package:ok_multipl_poker/play_session/poker_99_board_widget.dart';
 import 'package:ok_multipl_poker/play_session/poker_99_play_session_screen.dart';
 import 'package:ok_multipl_poker/play_session/sevens_play_session_screen.dart';
+import 'package:ok_multipl_poker/play_session/blackjack_play_session_screen.dart';
 import 'package:provider/provider.dart';
 
 import 'game_internals/score.dart';
@@ -72,6 +73,11 @@ final router = GoRouter(
           path: 'sevens',
           builder: (context, state) =>
           SevensPlaySessionScreen(key: const Key('sevens'), roomId: state.uri.queryParameters['room']),
+        ),
+        GoRoute(
+          path: 'blackjack',
+          builder: (context, state) =>
+          BlackjackPlaySessionScreen(key: const Key('blackjack'), roomId: state.uri.queryParameters['room']),
         ),
         GoRoute(
           path: 'match',

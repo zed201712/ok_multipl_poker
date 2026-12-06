@@ -56,5 +56,22 @@
     "confirm_cover": "Tap again to cover: {} penalty pts",
     "my_covered": "Covered {} | {} penalty pts",
     "my_covered_cards": "My covered cards"
+  },
+  "blackjack": {
+    "title": "Blackjack",
+    "round": "Round {} / {}",
+    "hit": "Hit",
+    "stand": "Stand",
+    "hint_decide": "Hit or stand?",
+    "hint_waiting": "Waiting for others…",
+    "status_thinking": "Thinking",
+    "status_decided": "Decided",
+    "status_stand": "Stand",
+    "status_bust": "Bust",
+    "status_21": "21",
+    "bust_points": "Bust {}",
+    "my_score": "Score {}",
+    "round_result": "Round {} result",
+    "no_one_scored": "No one scored"
   }
 }

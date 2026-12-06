@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
@@ -81,12 +83,28 @@ void main() {
     expect(r.maxPlayers, 4);
   });
 
-  test('快速配對沒有房 → 開快速房，遊戲是三款之一', () async {
+  test('快速配對沒有房 → 開快速房，遊戲是「遊戲種類」之一', () async {
     player('u1').startMatching(null);
     await waitUntil(() async => (await allRooms()).length == 1, '開房');
     final r = (await allRooms()).single;
     expect(r.quickMatch, isTrue);
     expect(GameType.fromId(r.gameType), isNotNull);
+  });
+
+  test('快速配對隨機挑到最後一款時開 21 點快速房，最多 6 人', () async {
+    final c = FirestoreRoomStateController(
+      store,
+      MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'u1')),
+      SettingsController(store: MemoryOnlySettingsPersistence()),
+      tick: const Duration(milliseconds: 50),
+      random: _LastRandom(),
+    );
+    controllers.add(c);
+    c.startMatching(null);
+    await waitUntil(() async => (await allRooms()).length == 1, '開房');
+    final r = (await allRooms()).single;
+    expect(r.gameType, 'blackjack');
+    expect(r.maxPlayers, 6);
   });
 
   test('ex2：兩間單人快速房 → 房號小的人搬過去，房號小的房刪除', () async {
@@ -212,4 +230,14 @@ void main() {
     await u1.leaveMatching();
     await waitUntil(() async => (await allRooms()).isEmpty, '房間刪除');
   });
+}
+
+/// 每次都挑最後一個選項，讓快速配對挑到「遊戲種類」表的最後一款。
+class _LastRandom implements Random {
+  @override
+  int nextInt(int max) => max - 1;
+  @override
+  bool nextBool() => false;
+  @override
+  double nextDouble() => 0;
 }

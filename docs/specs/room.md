@@ -1,11 +1,11 @@
 # 房間
 
-玩家在主選單按一款遊戲或「快速配對」後進入共用的等待畫面，自動加入或建立 Firestore 上的房間；三款遊戲共用 `rooms` 集合，房間記錄遊戲種類、參與者與房主（manager）。加入、開始等對房間的變更由房主依序處理其他人送來的請求；只有「離開」是自己用 transaction 把自己移出。房間開打後才進入那款遊戲的遊戲桌。
+玩家在主選單按一款遊戲或「快速配對」後進入共用的等待畫面，自動加入或建立 Firestore 上的房間；所有遊戲共用 `rooms` 集合，房間記錄遊戲種類、參與者與房主（manager）。加入、開始等對房間的變更由房主依序處理其他人送來的請求；只有「離開」是自己用 transaction 把自己移出。房間開打後才進入那款遊戲的遊戲桌。
 
 ## 相關檔案
-- `lib/main_menu/main_menu_screen.dart` — 主選單：快速配對、大老二、99、接龍，都導到等待畫面。
+- `lib/main_menu/main_menu_screen.dart` — 主選單：快速配對、大老二、99、接龍、21點，都導到等待畫面。
 - `lib/play_session/matching_screen.dart` — 共用的等待畫面：標題、人數、開始、離開；開打時導到遊戲桌。
-- `lib/router.dart` — `/match`（等待畫面）、`/play`（大老二）、`/poker99`、`/sevens`、`/settings` 路由。
+- `lib/router.dart` — `/match`（等待畫面）、`/play`（大老二）、`/poker99`、`/sevens`、`/blackjack`、`/settings` 路由。
 - `lib/multiplayer/matchmaking.dart` — 不碰 Firestore 的兩個判斷：「我該待哪間」與房主判斷加入。
 - `lib/multiplayer/firestore_room_state_controller.dart` — 房間的建立、配對、離開、結束、房主維護，以及請求／回應的讀寫與處理。
 - `lib/entities/game_type.dart` — 遊戲種類與各自的人數上限。
@@ -16,9 +16,9 @@
 ## 行為
 
 ### 進入點
-- 主選單按「快速配對」→ `go('/match')`；按「大老二」「99」「接龍」→ `go('/match?game=big_two|poker_99|sevens')`。
+- 主選單按「快速配對」→ `go('/match')`；按「大老二」「99」「接龍」「21點」→ `go('/match?game=big_two|poker_99|sevens|blackjack')`。
 - 等待畫面建立一個 `FirestoreRoomStateController`，呼叫 `startMatching(遊戲種類)`；快速配對傳 `null`。
-- 房間變成 `playing` 時，等待畫面依房間的 `gameType` 導到 `/play`、`/poker99` 或 `/sevens`，帶 `?room=<roomId>`；遊戲桌用自己的遊戲控制器直接進這間房，見 [回合制同步](turn-based-sync.md)。遊戲桌沒有帶房號時開單機局，見 [單機模式](bot-mode.md)。
+- 房間變成 `playing` 時，等待畫面依房間的 `gameType` 導到 `/play`、`/poker99`、`/sevens` 或 `/blackjack`，帶 `?room=<roomId>`；遊戲桌用自己的遊戲控制器直接進這間房，見 [回合制同步](turn-based-sync.md)。遊戲桌沒有帶房號時開單機局，見 [單機模式](bot-mode.md)。
 - 使用者身分是 Firebase 匿名登入的 uid。App 啟動時先登入（`main.dart:52`）；控制器建立時若沒有登入使用者會再登入一次。
 
 ### 遊戲種類
@@ -27,6 +27,7 @@
 | `big_two` | 大老二 | 4 | `/play` |
 | `poker_99` | Poker 99 | 6 | `/poker99` |
 | `sevens` | 接龍 | 4 | `/sevens` |
+| `blackjack` | 21點 | 6 | `/blackjack` |
 
 ### Firestore 結構
 房間文件 `rooms/{roomId}`，由 `createRoom` 寫入：
@@ -85,7 +86,7 @@
 |---|---|
 | 我已經在裡面 | 待在這間（`setRoomId`）；離開我在名單裡的其他房 |
 | 別間 | 送加入請求；核准前待在我能接受的原房中排序最高的那間（有的話）；離開我在名單裡、但我不能接受的房（原房核准後下一輪自然離開） |
-| 沒有候選 | 離開我在名單裡的所有房，自己開一間：想玩 G 就開 G 的指定房；快速配對就隨機（三款平均）挑一款開快速房 |
+| 沒有候選 | 離開我在名單裡的所有房，自己開一間：想玩 G 就開 G 的指定房；快速配對就從「遊戲種類」表隨機（每款機率相同）挑一款開快速房 |
 
 - 「離開」用 `leaveRoom`（見下方「離開房間」）。
 - 同一時間只會有一筆送出、還沒有結果的加入請求。下列情況**放棄**它，並送一筆 `leave` 給那間，讓房主依序處理後等於沒加入：

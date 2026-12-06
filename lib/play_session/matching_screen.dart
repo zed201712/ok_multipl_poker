@@ -23,6 +23,7 @@ String gameRoute(GameType type) => switch (type) {
       GameType.bigTwo => '/play',
       GameType.poker99 => '/poker99',
       GameType.sevens => '/sevens',
+      GameType.blackjack => '/blackjack',
     };
 
 /// 主選單與等待畫面顯示的遊戲名。
@@ -30,6 +31,7 @@ String gameName(GameType type) => switch (type) {
       GameType.bigTwo => 'bigtwo'.tr(),
       GameType.poker99 => '99',
       GameType.sevens => 'sevens.title'.tr(),
+      GameType.blackjack => 'blackjack.title'.tr(),
     };
 
 /// 三款遊戲與快速配對共用的等待畫面，見 docs/specs/room.md「等待畫面」。

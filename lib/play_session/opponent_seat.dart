@@ -5,11 +5,13 @@ import 'package:ok_multipl_poker/widgets/card_container.dart';
 import 'package:ok_multipl_poker/widgets/player_avatar_widget.dart';
 
 import '../entities/big_two_player.dart';
+import '../entities/blackjack_player.dart';
+import '../game_internals/blackjack_delegate.dart';
 import '../entities/sevens_player.dart';
 
 /// An opponent's seat around the table: avatar, name, cards left, and whose
 /// turn it is. See docs/specs/big-two-board.md「對手座位」 and
-/// docs/specs/sevens-board.md「對手座位」.
+/// docs/specs/sevens-board.md「對手座位」 and docs/specs/blackjack-board.md「對手座位」.
 class OpponentSeat extends StatelessWidget {
   static const turnRingKey = Key('opponent_seat_turn_ring');
 
@@ -23,6 +25,13 @@ class OpponentSeat extends StatelessWidget {
   /// Translation key of the top line when it is not this player's turn
   /// (passed, covered), or null for none.
   final String? idleStatus;
+
+  /// Translation key of the top line on this player's turn.
+  final String turnStatus;
+
+  /// Blackjack only: the hand's points and the total score.
+  final int? points;
+  final int? score;
 
   final bool isCurrentTurn;
 
@@ -39,7 +48,10 @@ class OpponentSeat extends StatelessWidget {
         avatarNumber = player.avatarNumber,
         cardCount = player.cards.length,
         coveredCount = null,
-        idleStatus = player.hasPassed ? 'pass' : null;
+        idleStatus = player.hasPassed ? 'pass' : null,
+        turnStatus = 'game.playing_now',
+        points = null,
+        score = null;
 
   OpponentSeat.sevens({
     required SevensPlayer player,
@@ -50,7 +62,32 @@ class OpponentSeat extends StatelessWidget {
         avatarNumber = player.avatarNumber,
         cardCount = player.cards.length,
         coveredCount = player.coveredCards.length,
-        idleStatus = player.lastActionWasCover ? 'sevens.covered' : null;
+        idleStatus = player.lastActionWasCover ? 'sevens.covered' : null,
+        turnStatus = 'game.playing_now',
+        points = null,
+        score = null;
+
+  /// Everyone decides at once: a player still deciding this step counts as
+  /// on turn ("thinking"); see docs/specs/blackjack-board.md「對手座位」.
+  OpponentSeat.blackjack({
+    required BlackjackPlayer player,
+    this.direction = Axis.vertical,
+    super.key,
+  })  : name = player.name,
+        avatarNumber = player.avatarNumber,
+        cardCount = player.cards.length,
+        coveredCount = null,
+        isCurrentTurn = !player.stood && player.decision.isEmpty,
+        turnStatus = 'blackjack.status_thinking',
+        idleStatus = !player.stood
+            ? 'blackjack.status_decided'
+            : BlackjackDelegate.isBust(player.cards)
+                ? 'blackjack.status_bust'
+                : BlackjackDelegate.pointsOf(player.cards) == 21
+                    ? 'blackjack.status_21'
+                    : 'blackjack.status_stand',
+        points = BlackjackDelegate.pointsOf(player.cards),
+        score = player.score;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +102,7 @@ class OpponentSeat extends StatelessWidget {
     // The top line: whose turn it is wins over having passed or covered.
     final Widget? status = isCurrentTurn
         ? Text(
-            'game.playing_now'.tr(),
+            turnStatus.tr(),
             style: theme.textTheme.bodySmall?.copyWith(
               color: colors.currentTurn,
               fontWeight: FontWeight.bold,
@@ -116,6 +153,16 @@ class OpponentSeat extends StatelessWidget {
           Icon(Icons.flip_to_back, color: colors.onTable, size: 22),
           const SizedBox(width: 4),
           Text('$coveredCount', style: countStyle),
+        ],
+        if (points != null) ...[
+          const SizedBox(width: 8),
+          Text('$points', style: countStyle),
+        ],
+        if (score != null) ...[
+          const SizedBox(width: 8),
+          Icon(Icons.star, color: colors.onTable, size: 22),
+          const SizedBox(width: 4),
+          Text('$score', style: countStyle),
         ],
       ],
     );
