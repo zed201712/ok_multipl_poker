@@ -14,6 +14,9 @@ class FirestoreLog {
   int _dropped = 0;
   late final StreamSubscription<LogRecord> _subscription;
 
+  /// 最多保留的場次數，見 docs/specs/firestore-log.md「保留」。
+  static const maxSessions = 2;
+
   FirestoreLog({this.capacity = 1000}) {
     _subscription = Logger.root.onRecord.where((r) => r.loggerName == loggerName).listen(_add);
   }
@@ -26,6 +29,14 @@ class FirestoreLog {
     if (_entries.length > capacity) {
       _entries.removeFirst();
       _dropped++;
+    }
+    var sessions = _entries.where((r) => r.object is _SessionStart).length;
+    if (record.object is _SessionStart && sessions > maxSessions) {
+      // 丟到剩下 maxSessions 個標記，且最舊一筆就是標記
+      while (sessions > maxSessions || _entries.first.object is! _SessionStart) {
+        if (_entries.removeFirst().object is _SessionStart) sessions--;
+        _dropped++;
+      }
     }
   }
 
@@ -175,6 +186,18 @@ void logFirestoreError(String tag, String path, Object error) => _logger.severe(
 void logFirestoreSend(String roomId, Map<String, dynamic> body, {required bool local}) {
   final fields = [for (final MapEntry(:key, :value) in body.entries) '$key=${value is String ? value : jsonEncode(value)}'];
   _logger.info(['[send] rooms/$roomId', ...fields, if (local) 'local'].join(' '));
+}
+
+/// 記錄場次開始（[reason]：`match`、`restart`），只保留最近 [FirestoreLog.maxSessions] 場。
+void logFirestoreSessionStart(String reason) => _logger.info(_SessionStart(reason));
+
+class _SessionStart {
+  final String reason;
+
+  const _SessionStart(this.reason);
+
+  @override
+  String toString() => '== $reason ==';
 }
 
 /// `yyyy-MM-dd HH:mm:ss.SSS±hh:mm`，本機時間。

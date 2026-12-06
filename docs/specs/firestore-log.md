@@ -4,7 +4,8 @@
 
 ## 相關檔案
 - `lib/firestore_log/firestore_log.dart` — `FirestoreLog`：訂閱 `Logger.root`，只收 `firestore` logger 的紀錄，保留最近的筆數，匯出時把快照轉成差異文字；`formatLogTime`、`formatLogClock` 時間格式。
-- `lib/multiplayer/firestore_room_state_controller.dart` — 四條 Firestore 監聽收到快照或錯誤時、`sendRequest` 送出請求時寫入 `Logger('firestore')`。
+- `lib/multiplayer/firestore_room_state_controller.dart` — 四條 Firestore 監聽收到快照或錯誤時、`sendRequest` 送出請求時、`startMatching` 時寫入 `Logger('firestore')`。
+- `lib/multiplayer/strategy/online_multiplayer_strategy.dart` — `restart` 時記場次開始。
 - `lib/main.dart` — 建立 `FirestoreLog` 並以 Provider 提供。
 - `lib/settings/settings_screen.dart` — 「複製紀錄」列（見 [settings.md](settings.md)）。
 
@@ -20,6 +21,8 @@
 | `[responses]` | 房間的 responses（給我的） | 整份結果，以文件 id 分 |
 | `[lobby]` | 等待中的房間 | 整份結果，以文件 id 分 |
 | `[send]` | 自己送出的請求（`sendRequest`，包含房主的本地請求） | 請求的 `body` |
+| `== match ==` | 開始配對（`startMatching`） | 場次開始標記 |
+| `== restart ==` | 線上對局按「重新開始」（送出 `request_restart`） | 場次開始標記 |
 
 - 監聽發生錯誤時記一筆 `SEVERE`。
 - 等級：快照與送出為 `INFO`，錯誤為 `SEVERE`（release 的 root level 是 `INFO`，低於它的紀錄會被丟棄）。
@@ -34,6 +37,7 @@
 ### 保留
 - 只存在記憶體，App 重開就清空；不上傳。
 - 最多保留 1000 筆，超過時丟掉最舊的。
+- 最多保留 2 場：每個場次開始標記（`== match ==`、`== restart ==`）開始一場。記下第 3 個標記時，丟掉第 2 新的標記之前的全部紀錄（包括第一個標記前的紀錄），丟掉的筆數算進 `oldest dropped`。
 
 ### 複製的內容
 最前面是標頭，接著由舊到新列出全部紀錄：
@@ -67,6 +71,7 @@ first: 2026-12-06 14:01:02.004+08:00
 14:03:25.002 [responses] rooms/r1/responses
   （無變化）
 14:03:30.000 SEVERE [requests] rooms/r1/requests error: permission-denied
+14:05:00.000 == restart ==
 ```
 
 - **標頭行**：`時間 [標籤] 路徑`；`[room]` 文件有 `updatedAt` 時後面加 `(server <updatedAt>)`。
@@ -79,3 +84,4 @@ first: 2026-12-06 14:01:02.004+08:00
   - 超過上限丟掉舊紀錄後，留下的第一筆自動成為新的基準。
 - **送出**：`時間 [send] rooms/房號 key=值 …`，依序印 `body` 的每個欄位（字串直接印，其他值印成 JSON）；本地請求最後加 `local`。
 - **錯誤**：`時間 SEVERE [標籤] 路徑 error: 錯誤訊息`，一行。
+- **場次開始**：`時間 == match ==` 或 `時間 == restart ==`，一行。

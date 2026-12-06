@@ -61,6 +61,29 @@ void main() {
     expect(text, contains('entries: 2 (oldest dropped: 1)'));
   });
 
+  test('最多保留 2 場：第 3 場開始時丟掉第 2 新的場次標記之前的紀錄', () async {
+    log = FirestoreLog();
+    firestoreLogger.info('before');
+    logFirestoreSessionStart('match');
+    firestoreLogger.info('a');
+    logFirestoreSessionStart('restart');
+    firestoreLogger.info('b');
+    await Future<void>.delayed(Duration.zero);
+    expect(log.entries.map((r) => r.message), ['before', '== match ==', 'a', '== restart ==', 'b']);
+
+    logFirestoreSessionStart('match');
+    firestoreLogger.info('c');
+    await Future<void>.delayed(Duration.zero);
+    expect(log.entries.map((r) => r.message), ['== restart ==', 'b', '== match ==', 'c']);
+    expect(log.export(appVersion: '1', platform: 'iOS', now: DateTime(2026)), contains('entries: 4 (oldest dropped: 3)'));
+  });
+
+  test('場次開始印成一行 `時間 == 原因 ==`', () async {
+    log = FirestoreLog();
+    logFirestoreSessionStart('restart');
+    expect(await body(), ['== restart ==']);
+  });
+
   test('export：標頭在前，first 是最舊一筆的完整時間；紀錄由舊到新，每行以時分秒開頭', () async {
     log = FirestoreLog();
     firestoreLogger.info('first');

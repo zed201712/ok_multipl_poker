@@ -231,6 +231,7 @@ class FirestoreRoomStateController {
 
   /// 開始配對：訂閱等待中的房間，依「我該待哪間」自動找房、搬家、開房。[wish] 為 null 是快速配對。
   void startMatching(GameType? wish) {
+    logFirestoreSessionStart('match');
     _wish = wish;
     _matching = true;
     _lobbySubscription = _firestore
