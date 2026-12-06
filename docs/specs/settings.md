@@ -51,6 +51,7 @@
 | Theme 列：左箭頭、主題預覽圖（120×160）、右箭頭 | 點箭頭 | 切換到上一個／下一個主題（循環），立即儲存 |
 | Sound 列（`graphic_eq`／`volume_off` 圖示） | 點擊 | 切換 `soundsOn` |
 | Music 列（`music_note`／`music_off` 圖示） | 點擊 | 切換 `musicOn` |
+| Copy log 列（`copy` 圖示） | 點擊 | 把連線紀錄（見 [firestore-log.md](firestore-log.md)）複製到剪貼簿，顯示 SnackBar「已複製 N 筆」；和 License 列一樣需要版本號，讀取完成前不顯示 |
 | License 列 | 點擊 | 開啟 Flutter 內建 `showLicensePage`，App 名稱與版本號由 `package_info_plus` 從平台讀取（即 `pubspec.yaml` 的 `version`）；讀取完成前此列不顯示 |
 | QR Code 圖片 | — | 顯示固定圖檔 `assets/images/goblin_cards/goblin_qr.png`，不是動態產生 |
 | Back 按鈕 | 點擊 | `GoRouter.pop()` 返回 |

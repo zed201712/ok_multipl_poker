@@ -19,6 +19,7 @@ import 'package:provider/provider.dart';
 import 'app_lifecycle/app_lifecycle.dart';
 import 'audio/audio_controller.dart';
 import 'firebase_options.dart';
+import 'firestore_log/firestore_log.dart';
 import 'player_progress/player_progress.dart';
 import 'router.dart';
 import 'settings/settings.dart';
@@ -77,6 +78,7 @@ void main() async {
         providers: [
           Provider<FirebaseFirestore>.value(value: firestore),
           Provider<FirebaseAuth>.value(value: auth),
+          Provider.value(value: FirestoreLog()),
         ],
         child: const MyApp(),
       ),

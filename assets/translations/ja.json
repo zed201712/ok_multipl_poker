@@ -11,6 +11,8 @@
   "progress_reset_message": "プレイヤーの進行状況がリセットされました。",
   "tap_to_change_avatar": "タップしてアバターを変更",
   "license": "ライセンス",
+  "copy_log": "ログをコピー",
+  "log_copied": "ログを {} 件コピーしました",
   "back": "戻る",
   "start": "開始",
   "your_turn": "あなたの番",

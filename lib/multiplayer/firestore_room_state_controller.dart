@@ -12,6 +12,7 @@ import '../entities/room.dart';
 import '../entities/room_request.dart';
 import '../entities/room_response.dart';
 import '../entities/room_state.dart';
+import '../firestore_log/firestore_log.dart';
 import '../settings/settings.dart';
 import 'matchmaking.dart';
 
@@ -236,6 +237,8 @@ class FirestoreRoomStateController {
         .collection(_collectionName)
         .where('state', isEqualTo: 'open')
         .snapshots()
+        .doOnData((snapshot) => logFirestoreQuery('lobby', '$_collectionName?state=open', snapshot))
+        .doOnError((e, _) => logFirestoreError('lobby', '$_collectionName?state=open', e))
         .map((snapshot) => snapshot.docs.map((doc) => Room.fromFirestore(doc)).toList())
         .listen((rooms) {
       _roomsController.add(rooms);
@@ -584,6 +587,8 @@ class FirestoreRoomStateController {
         .collection(_collectionName)
         .doc(roomId)
         .snapshots()
+        .doOnData((doc) => logFirestoreDocument('room', doc))
+        .doOnError((e, _) => logFirestoreError('room', '$_collectionName/$roomId', e))
         .map((doc) => doc.exists ? Room.fromFirestore(doc) : null);
   }
 
@@ -595,6 +600,8 @@ class FirestoreRoomStateController {
         .where('managerUid', isEqualTo: currentUserId)
         .orderBy('createdAt', descending: true)
         .snapshots()
+        .doOnData((snapshot) => logFirestoreQuery('requests', '$_collectionName/$roomId/requests', snapshot))
+        .doOnError((e, _) => logFirestoreError('requests', '$_collectionName/$roomId/requests', e))
         .map((snapshot) => snapshot.docs
             .map((doc) => RoomRequest.fromFirestore(doc).copyWith(roomId: roomId))
             .toList());
@@ -608,6 +615,8 @@ class FirestoreRoomStateController {
         .where('participantId', isEqualTo: currentUserId)
         .orderBy('createdAt', descending: true)
         .snapshots()
+        .doOnData((snapshot) => logFirestoreQuery('responses', '$_collectionName/$roomId/responses', snapshot))
+        .doOnError((e, _) => logFirestoreError('responses', '$_collectionName/$roomId/responses', e))
         .map((snapshot) => snapshot.docs
             .map((doc) => RoomResponse.fromFirestore(doc).copyWith(roomId: roomId))
             .toList());

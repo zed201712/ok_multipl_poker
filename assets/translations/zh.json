@@ -11,6 +11,8 @@
   "progress_reset_message": "玩家進度已重置。",
   "tap_to_change_avatar": "點擊更換頭像",
   "license": "授權資訊",
+  "copy_log": "複製紀錄",
+  "log_copied": "已複製 {} 筆紀錄",
   "back": "返回",
   "start": "開始",
   "your_turn": "輪到你了",

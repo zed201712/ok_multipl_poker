@@ -3,7 +3,10 @@
 // BSD-style license that can be found in the LICENSE file.
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ok_multipl_poker/settings/avatar_selection_screen.dart';
 import 'package:ok_multipl_poker/style/card_theme_manager/big_two_card_theme.dart'
@@ -12,6 +15,7 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../firestore_log/firestore_log.dart';
 import '../player_progress/player_progress.dart';
 import '../style/my_button.dart';
 import '../style/palette.dart';
@@ -191,16 +195,25 @@ class SettingsScreen extends StatelessWidget {
                   builder: (context, snapshot) {
                     if (!snapshot.hasData) return const SizedBox.shrink();
                     final info = snapshot.data!;
-                    return _SettingsLine(
-                      'license'.tr(),
-                      const Icon(Icons.description),
-                      onSelected: () {
-                        showLicensePage(
-                          context: context,
-                          applicationName: info.appName,
-                          applicationVersion: info.version,
-                        );
-                      },
+                    return Column(
+                      children: [
+                        _SettingsLine(
+                          'copy_log'.tr(),
+                          const Icon(Icons.copy),
+                          onSelected: () => _copyLog(context, info),
+                        ),
+                        _SettingsLine(
+                          'license'.tr(),
+                          const Icon(Icons.description),
+                          onSelected: () {
+                            showLicensePage(
+                              context: context,
+                              applicationName: info.appName,
+                              applicationVersion: info.version,
+                            );
+                          },
+                        ),
+                      ],
                     );
                   },
                 ),
@@ -229,6 +242,21 @@ class SettingsScreen extends StatelessWidget {
           ),
         );
       }
+    );
+  }
+
+  /// 連線紀錄複製到剪貼簿（docs/specs/firestore-log.md）。
+  Future<void> _copyLog(BuildContext context, PackageInfo info) async {
+    final log = context.read<FirestoreLog>();
+    final text = log.export(
+      appVersion: '${info.version}+${info.buildNumber}',
+      platform: kIsWeb ? 'web' : defaultTargetPlatform.name,
+      uid: context.read<FirebaseAuth>().currentUser?.uid,
+    );
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: text));
+    messenger.showSnackBar(
+      SnackBar(content: Text('log_copied'.tr(args: ['${log.entries.length}']))),
     );
   }
 
