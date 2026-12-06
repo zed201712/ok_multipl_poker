@@ -37,11 +37,28 @@ void main() {
     controller.setRoomId('r1');
     await settle();
 
-    final messages = log.entries.map((r) => r.message).toList();
-    expect(messages, contains(startsWith('[room] rooms/r1 fromCache=false pendingWrites=false\n{')));
-    expect(messages.firstWhere((m) => m.startsWith('[room]')), contains('"state":"playing"'));
-    expect(messages, contains(startsWith('[requests] rooms/r1/requests ')));
-    expect(messages, contains(startsWith('[responses] rooms/r1/responses ')));
+    final room = log.entries.map((r) => r.object).whereType<FirestoreSnapshotLog>();
+    expect(room.map((s) => '[${s.tag}] ${s.path}'),
+        containsAll(['[room] rooms/r1', '[requests] rooms/r1/requests', '[responses] rooms/r1/responses']));
+    expect((room.firstWhere((s) => s.tag == 'room').data as Map)['state'], 'playing', reason: '存完整的原始資料');
+  });
+
+  test('非房主送出請求記一筆 [send]', () async {
+    await seedRoom(firestore, 'r1', ['u2', 'u1']); // 房主是 u2
+    controller.setRoomId('r1');
+    await settle();
+    await controller.sendRequest(roomId: 'r1', body: {'action': 'game_action', 'name': 'hit', 'payload': {}});
+    await settle();
+    expect(log.entries.map((r) => r.message), contains('[send] rooms/r1 action=game_action name=hit payload={}'));
+  });
+
+  test('房主的本地請求也記 [send]，最後加 local', () async {
+    await seedRoom(firestore, 'r1', ['u1', 'u2']); // 房主是 u1
+    controller.setRoomId('r1');
+    await settle();
+    await controller.sendRequest(roomId: 'r1', body: {'action': 'game_action', 'name': 'stand', 'payload': {}});
+    await settle();
+    expect(log.entries.map((r) => r.message), contains('[send] rooms/r1 action=game_action name=stand payload={} local'));
   });
 
   test('配對時記錄等待中的房間，以文件 id 分組', () async {
@@ -49,7 +66,7 @@ void main() {
     controller.startMatching(GameType.bigTwo);
     await settle();
 
-    final lobby = log.entries.map((r) => r.message).firstWhere((m) => m.startsWith('[lobby]'));
-    expect(lobby, contains('{"r2":{'));
+    final lobby = log.entries.map((r) => r.object).whereType<FirestoreSnapshotLog>().firstWhere((s) => s.tag == 'lobby');
+    expect((lobby.data as Map).keys, ['r2']);
   });
 }

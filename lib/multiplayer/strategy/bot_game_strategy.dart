@@ -29,7 +29,8 @@ class BotGameStrategy<T extends Object> implements GamePlayStrategy {
   }
 
   @override
-  Future<void> sendGameAction(String action, {Map<String, dynamic>? payload}) async {
+  Future<bool> sendGameAction(String action, {Map<String, dynamic>? payload}) async {
     _botContext.sendAction(action, payload: payload);
+    return true;
   }
 }

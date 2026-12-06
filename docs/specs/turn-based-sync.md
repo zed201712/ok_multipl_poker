@@ -65,6 +65,7 @@
 - **開局**（`_handleStartGame`）：`initializeGame`，寫入 `gameStatus: playing`、`currentPlayerId`、`winner: null`。
 - **遊戲動作**（`_handleGameAction`）：`processAction` → 依 `getWinner` 決定 `finished` 或 `playing` → 一次寫入 `body` 與 `maxPlayers = participants.length`。
 - 只刪除處理完的非本地 `game_action` 請求；其他請求留給房間控制器。
+- 每筆 `game_action` 請求只套用一次（以 `requestId` 判斷，本地請求也一樣）：請求刪除生效前又收到房間更新（例如房主剛寫回 `body`）時，同一筆請求不會再套用。
 - 重新開局走 `game_action`，名稱是 `request_restart`（`online_multiplayer_strategy.dart:27`），何時真正重開由 delegate 決定。
 
 ### 對外介面
@@ -72,7 +73,7 @@
   - 推出的狀態帶 `roomMemberIds`：房間目前 `participants` 的 uid，不寫進 `body`；房間成員變動時（例如有人離開）即使 `body` 沒變也會再推一次。[結算面板](result-panel.md)用它判斷誰已離開。單機模式為 `null`。
 - `setRoomId(roomId)`：進入一間房（遊戲桌帶房號進來時）。
 - `leaveRoom()`：轉呼叫房間控制器，失敗時顯示錯誤。行為見 [房間](room.md)。
-- `startGame()` / `sendGameAction()`：不在房間裡或送出失敗時顯示錯誤，不往外丟。
+- `startGame()` / `sendGameAction()`：不在房間裡或送出失敗時顯示錯誤，不往外丟；`sendGameAction()` 回傳有沒有送出（`bool`）。
 - `isCurrentUserManager()`、`getCustomGameState()`。
 - `applyActionAs(playerId, name, payload)`：只有房主能用，以 `playerId` 的身分套用一個遊戲動作並寫回，處理方式與「遊戲動作」相同；不是房主或沒有目前狀態時不做事。接龍的房主用它替電腦玩家出牌。
 - `updateCustomGameState(state)`：直接以目前狀態加上新的 `customState` 寫回 `body`（測試模式的除錯面板使用），不檢查房主身分。
@@ -80,5 +81,4 @@
 
 ## 已知問題
 - `TurnBasedGameState.copyWith` 以 `winner ?? this.winner` 合併（`turn_based_game_state.dart:38`），無法把 `winner` 清成 `null`。重開局後 `gameStatus` 會回到 `playing`，但頂層 `winner` 仍是上一局的值（`firestore_turn_based_game_controller.dart:172-176`）。
-- 請求在刪除完成前若又收到一次房間更新（例如房主剛寫回 `body`），同一個請求會被再處理一次（`:115-129`），能不能擋下重複動作要看 delegate。
 - `_handleGameAction` 沒有捕捉 `processAction` 或 `payload` 型別轉換的例外（`:158-167`），例外會在串流監聽裡拋出，而請求不會被刪除。

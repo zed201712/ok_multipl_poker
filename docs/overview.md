@@ -51,7 +51,7 @@
 |   game_internals/  牌組、牌型、BigTwoDelegate、Poker99Delegate、        |
 |                    SevensDelegate、BlackjackDelegate（純 Dart）         |
 +-------------------------------------------------------------------------+
-firestore_log/（支援模組）：FirestoreLog 訂閱 Logger('firestore')，保留最近 500 筆
+firestore_log/（支援模組）：FirestoreLog 訂閱 Logger('firestore')，保留最近 1000 筆（收到的快照、送出的請求）
   控制層只寫 package:logging，不依賴 FirestoreLog；設定畫面讀它來複製
 外部：Firebase Firestore（狀態同步）、Firebase Auth、shared_preferences（設定）
 ```
@@ -97,6 +97,6 @@ Flutter (Mobile/Web)、Provider、Firebase Firestore & Auth、Go Router、Easy L
 | [specs/settings.md](specs/settings.md) | 設定、個人化、多國語言、License |
 | [specs/error-messages.md](specs/error-messages.md) | 錯誤訊息的顯示 |
 | [specs/debug-connection.md](specs/debug-connection.md) | debug build 的連線除錯視窗：Firestore 完整狀態與變動標示 |
-| [specs/firestore-log.md](specs/firestore-log.md) | 連線紀錄：每次收到的 Firestore 內容與時間，設定畫面可複製 |
+| [specs/firestore-log.md](specs/firestore-log.md) | 連線紀錄：收到的 Firestore 內容（匯出成差異）、自己送出的請求與時間，設定畫面可複製 |
 | [UI設計原則.md](UI設計原則.md) | 美術設計原則：色彩、對比度與無障礙、間距、排版 |
 | [specs/design-system.md](specs/design-system.md) | 顏色角色、主要/次要按鈕、字級、間距與已套用的畫面 |

@@ -25,30 +25,79 @@ void main() {
   }
 
   group('牌桌內容（BlackjackPlayArea）', () {
-    late int hits;
-    late int stands;
+    var hits = 0;
+    var stands = 0;
+    var sendSucceeds = true;
 
-    Future<void> pumpArea(WidgetTester tester, BlackjackState state) {
-      hits = 0;
-      stands = 0;
+    Future<void> pumpArea(WidgetTester tester, BlackjackState state, {bool reset = true}) {
+      if (reset) {
+        hits = 0;
+        stands = 0;
+        sendSucceeds = true;
+      }
       return pumpTable(
         tester,
         Center(
           child: SizedBox(
             width: 688,
             height: 344,
-            child: BlackjackPlayArea(state: state, myId: 'me', onHit: () => hits++, onStand: () => stands++),
+            child: BlackjackPlayArea(
+              state: state,
+              myId: 'me',
+              onHit: () async {
+                hits++;
+                return sendSucceeds;
+              },
+              onStand: () async {
+                stands++;
+                return sendSucceeds;
+              },
+            ),
           ),
         ),
       );
     }
 
-    testWidgets('要決定時：有要牌與停牌，按了各送一次；提示「要牌還是停牌？」', (tester) async {
+    testWidgets('要決定時：有要牌與停牌，按了送出；提示「要牌還是停牌？」', (tester) async {
       await pumpArea(tester, stateWith(hand: ['S10', 'S6']));
       expect(find.text('blackjack.hint_decide'), findsOneWidget);
       await tester.tap(find.byKey(BlackjackPlayArea.hitKey));
+      expect((hits, stands), (1, 0));
+    });
+
+    testWidgets('按停牌送出停牌', (tester) async {
+      await pumpArea(tester, stateWith(hand: ['S10', 'S6']));
       await tester.tap(find.byKey(BlackjackPlayArea.standKey));
-      expect((hits, stands), (1, 1));
+      expect((hits, stands), (0, 1));
+    });
+
+    testWidgets('按下後鎖住：連按要牌、再按停牌，只送出一次', (tester) async {
+      await pumpArea(tester, stateWith(hand: ['S10', 'S6']));
+      await tester.tap(find.byKey(BlackjackPlayArea.hitKey));
+      await tester.tap(find.byKey(BlackjackPlayArea.hitKey));
+      await tester.tap(find.byKey(BlackjackPlayArea.standKey));
+      await tester.pump();
+      expect((hits, stands), (1, 0));
+    });
+
+    testWidgets('自己的狀態變了就解鎖：拿到新牌後可以再要牌', (tester) async {
+      await pumpArea(tester, stateWith(hand: ['S2', 'S3']));
+      await tester.tap(find.byKey(BlackjackPlayArea.hitKey));
+      await pumpArea(tester, stateWith(hand: ['S2', 'S3']), reset: false); // 別人的更新：自己的狀態沒變
+      await tester.tap(find.byKey(BlackjackPlayArea.hitKey));
+      expect(hits, 1);
+      await pumpArea(tester, stateWith(hand: ['S2', 'S3', 'S4']), reset: false);
+      await tester.tap(find.byKey(BlackjackPlayArea.hitKey));
+      expect(hits, 2);
+    });
+
+    testWidgets('送出失敗就解鎖：可以再按一次', (tester) async {
+      await pumpArea(tester, stateWith(hand: ['S10', 'S6']));
+      sendSucceeds = false;
+      await tester.tap(find.byKey(BlackjackPlayArea.hitKey));
+      await tester.pump();
+      await tester.tap(find.byKey(BlackjackPlayArea.hitKey));
+      expect(hits, 2);
     });
 
     testWidgets('這一步已決定：沒有按鈕，提示「等其他玩家」；手牌位置不跳動', (tester) async {

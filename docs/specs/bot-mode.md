@@ -3,7 +3,7 @@
 遊戲控制器有兩種玩法：線上模式把動作送到 Firestore 房間；單機模式在本機開一個只有使用者與機器人的虛擬房間，不碰 Firestore。使用者在等待畫面按「開始」時，如果房間裡只有自己，就離開房間、進遊戲桌開單機局。
 
 ## 相關檔案
-- `lib/multiplayer/strategy/game_play_strategy.dart` — 兩種模式共用的介面：`startGame`、`restart`、`leaveRoom`、`sendGameAction`。
+- `lib/multiplayer/strategy/game_play_strategy.dart` — 兩種模式共用的介面：`startGame`、`restart`、`leaveRoom`、`sendGameAction`（回傳有沒有送出，本機模式一律 `true`）。
 - `lib/multiplayer/strategy/online_multiplayer_strategy.dart` — 線上模式，轉呼叫 `FirestoreTurnBasedGameController`。
 - `lib/multiplayer/strategy/bot_game_strategy.dart` — 單機模式，轉呼叫 `BotContext`。
 - `lib/multiplayer/BotContext.dart` — 本機虛擬房間：保存房間與遊戲狀態、套用動作、通知機器人。

@@ -126,4 +126,34 @@ void main() {
     host.dispose();
     guest.dispose();
   }, timeout: const Timeout(Duration(minutes: 1)));
+
+  test('線上：非房主的一個請求只套用一次（房主已停牌時，要牌一次只拿一張）', () async {
+    final host = newController('host', 3);
+    final guest = newController('guest', 4);
+    await seedRoom(store, 'r', ['host', 'guest'], gameType: 'blackjack');
+    host.joinRoom('r');
+    guest.joinRoom('r');
+    await waitUntil(() => latestOf[guest]?.gameStatus == GameStatus.playing, '線上開局');
+
+    BlackjackState stateOf(FirestoreBlackjackController c) => latestOf[c]!.customState;
+
+    await host.stand();
+    await waitUntil(() => stateOf(guest).participants.firstWhere((p) => p.uid == 'host').decision == 'stand', '房主停牌');
+
+    // 房主已停牌，要牌一次就結算這一步：拿到第 3 張；爆了就直接進下一回合
+    await guest.hit();
+    await waitUntil(() {
+      final s = stateOf(guest);
+      return s.round > 1 || s.participants.firstWhere((p) => p.uid == 'guest').cards.length >= 3;
+    }, '要牌生效');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    final s = stateOf(guest);
+    final guestNow = s.participants.firstWhere((p) => p.uid == 'guest');
+    final round1Cards = s.round == 1 ? guestNow.cards : s.lastRound.firstWhere((r) => r.uid == 'guest').cards;
+    expect(round1Cards, hasLength(3), reason: '要牌一次只拿一張');
+    if (s.round > 1) expect(guestNow.decision, '', reason: '上一回合的動作不會帶進新回合');
+    host.dispose();
+    guest.dispose();
+  });
 }

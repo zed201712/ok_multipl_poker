@@ -45,7 +45,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     log = FirestoreLog();
-    Logger(FirestoreLog.loggerName).info('[room] rooms/r1 fromCache=false pendingWrites=false\n{}');
+    Logger(FirestoreLog.loggerName).info(FirestoreSnapshotLog.document('room', 'rooms/r1', {'state': 'open'}));
 
     await tester.runAsync(() async {
       await tester.pumpWidget(EasyLocalization(
@@ -81,7 +81,7 @@ void main() {
     expect(copied, startsWith('== Firestore log =='));
     expect(copied, contains('app: 0.0.1+1'));
     expect(copied, contains('uid: u1'));
-    expect(copied, contains('INFO [room] rooms/r1'));
+    expect(copied, contains('[room] rooms/r1\n  state: open\n'));
     expect(find.text('log_copied'.tr(args: ['1'])), findsOneWidget);
   });
 }

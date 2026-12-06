@@ -88,13 +88,11 @@ class FirestoreBlackjackController {
     await _gamePlayStrategy.startGame();
   }
 
-  Future<void> hit() async {
-    await _gamePlayStrategy.sendGameAction('hit');
-  }
+  /// 回傳有沒有送出。
+  Future<bool> hit() => _gamePlayStrategy.sendGameAction('hit');
 
-  Future<void> stand() async {
-    await _gamePlayStrategy.sendGameAction('stand');
-  }
+  /// 回傳有沒有送出。
+  Future<bool> stand() => _gamePlayStrategy.sendGameAction('stand');
 
   BlackjackState? getCustomGameState() {
     return _gameController.getCustomGameState();

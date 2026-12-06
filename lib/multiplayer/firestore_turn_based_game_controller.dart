@@ -26,6 +26,8 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
 
   final _gameStateController = BehaviorSubject<TurnBasedGameState<T>?>.seeded(null);
   StreamSubscription? _roomStateSubscription;
+  // 刪除生效前的房間更新還會帶著同一筆請求，見 docs/specs/turn-based-sync.md「遊戲動作」
+  final Set<String> _appliedRequestIds = {};
 
   FirestoreTurnBasedGameController({
     required FirebaseAuth auth,
@@ -119,7 +121,9 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
   void _processRequests(Room room, TurnBasedGameState<T>? currentState, List<RoomRequest> requests) {
     // 其他請求由房間控制器處理
     for (final request in requests.where((r) => r.body['action'] == 'game_action')) {
+      if (_appliedRequestIds.contains(request.requestId)) continue;
       if (currentState != null) {
+        _appliedRequestIds.add(request.requestId);
         _handleGameAction(room, currentState, request);
       }
       if (!request.isLocal) roomStateController.deleteRequest(roomId: request.roomId, requestId: request.requestId);
@@ -228,11 +232,12 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
     }
   }
 
-  Future<void> sendGameAction(String action, {Map<String, dynamic>? payload}) async {
+  /// 回傳有沒有送出；失敗時已顯示錯誤。
+  Future<bool> sendGameAction(String action, {Map<String, dynamic>? payload}) async {
     final roomId = roomStateController.roomStateStream.value?.room?.roomId;
     if (roomId == null) {
       errorMessageService.showError("You are not currently in a room");
-      return;
+      return false;
     }
     try {
       await roomStateController.sendRequest(
@@ -243,8 +248,10 @@ class FirestoreTurnBasedGameController<T extends TurnBasedCustomState> {
           'payload': payload ?? {},
         },
       );
+      return true;
     } catch (e) {
       errorMessageService.showError("Failed to send game action: $e");
+      return false;
     }
   }
 

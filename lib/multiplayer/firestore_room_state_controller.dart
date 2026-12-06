@@ -655,6 +655,7 @@ class FirestoreRoomStateController {
     // Optimization: If current user is the manager, bypass Firestore write for self-requests.
     // This reduces latency and write costs.
     if (_isCurrentUserTheManager() && roomId == _roomStateController.value?.room?.roomId) {
+      logFirestoreSend(roomId, body, local: true);
       final request = RoomRequest(
         requestId: 'localRequest_${Uuid().v4()}',
         roomId: roomId,
@@ -676,6 +677,7 @@ class FirestoreRoomStateController {
       return '';
     }
 
+    logFirestoreSend(roomId, body, local: false);
     final ref = _firestore.collection(_collectionName).doc(roomId).collection('requests').doc();
     await ref.set({
       'requestId': ref.id,

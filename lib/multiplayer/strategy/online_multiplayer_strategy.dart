@@ -23,7 +23,7 @@ class OnlineMultiplayerStrategy<T extends TurnBasedCustomState> implements GameP
   }
 
   @override
-  Future<void> sendGameAction(String action, {Map<String, dynamic>? payload}) async {
-    _gameController.sendGameAction(action, payload: payload);
+  Future<bool> sendGameAction(String action, {Map<String, dynamic>? payload}) {
+    return _gameController.sendGameAction(action, payload: payload);
   }
 }

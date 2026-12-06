@@ -313,4 +313,44 @@ void main() {
     });
 
   });
+
+  test('非房主的一筆遊戲請求，房主只套用一次（docs/specs/turn-based-sync.md「遊戲動作」）', () async {
+    final store = FakeFirebaseFirestore();
+    final delegate = _CountingDelegate();
+    FirestoreTurnBasedGameController<TicTacToeState> newController(String uid) => FirestoreTurnBasedGameController(
+          store: store,
+          auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: uid)),
+          delegate: delegate,
+          settingsController: SettingsController(store: MemoryOnlySettingsPersistence()),
+        );
+    final host = newController('p1');
+    final guest = newController('p2');
+    await seedRoom(store, 'r', ['p1', 'p2']);
+    host.setRoomId('r');
+    guest.setRoomId('r');
+    await guest.gameStateStream.firstWhere((s) => s?.gameStatus == GameStatus.playing);
+
+    await host.sendGameAction('place_mark', payload: {'index': 0});
+    await guest.gameStateStream.firstWhere((s) => s?.customState.board[0] == 'X');
+    await guest.sendGameAction('place_mark', payload: {'index': 1});
+    await guest.gameStateStream.firstWhere((s) => s?.customState.board[1] == 'O');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    expect(delegate.calls.where((c) => c == 'p2:place_mark'), hasLength(1));
+    expect(delegate.calls.where((c) => c == 'p1:place_mark'), hasLength(1), reason: '房主自己的本地請求也只套用一次');
+    host.dispose();
+    guest.dispose();
+  });
+}
+
+/// 記下每一次 processAction，用來檢查同一筆請求有沒有被套用兩次。
+class _CountingDelegate extends TicTacToeDelegate {
+  final List<String> calls = [];
+
+  @override
+  TicTacToeState processAction(
+      Room room, TicTacToeState currentState, String actionName, String participantId, Map<String, dynamic> payload) {
+    calls.add('$participantId:$actionName');
+    return super.processAction(room, currentState, actionName, participantId, payload);
+  }
 }
