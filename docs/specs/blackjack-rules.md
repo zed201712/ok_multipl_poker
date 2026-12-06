@@ -82,7 +82,7 @@
 |---|---|
 | `uid`、`name`、`avatarNumber` | 身分、顯示名稱、頭像索引（見 [settings.md](settings.md)） |
 | `isBot` | 是否為電腦玩家（uid 以 `bot_` 開頭） |
-| `cards` | 這回合的手牌，依拿到的順序；所有人都看得到 |
+| `cards` | 這回合的手牌，依拿到的順序；狀態裡所有人都有，畫面只在爆牌或回合結束時公開別人的點數（見 [blackjack-board.md](blackjack-board.md#對手座位)） |
 | `stood` | 這回合已停（停牌、爆牌或 21） |
 | `decision` | 這一步的決定：`''`（還沒決定）、`hit`、`stand` |
 | `score` | 總分 |

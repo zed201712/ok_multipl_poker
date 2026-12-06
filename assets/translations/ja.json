@@ -71,6 +71,7 @@
     "hint_you_21": "21！",
     "status_thinking": "考え中",
     "status_decided": "決定済み",
+    "status_stand": "スタンド",
     "status_stand_points": "スタンド {}",
     "status_bust_points": "バースト {}",
     "status_21": "21",

@@ -71,6 +71,7 @@
     "hint_you_21": "21！",
     "status_thinking": "考慮中",
     "status_decided": "已決定",
+    "status_stand": "停牌",
     "status_stand_points": "停牌 {}",
     "status_bust_points": "爆牌 {}",
     "status_21": "21",

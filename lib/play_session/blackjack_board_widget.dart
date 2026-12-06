@@ -53,6 +53,12 @@ BlackjackState blackjackHeldView(BlackjackState state) {
   ]);
 }
 
+/// 停住那一刻要補播飛牌的人：那回合的牌比畫面上一次顯示的張數 [shownCounts] 多（回合最後一步拿到的牌）。
+List<String> blackjackLastCardFlights(Map<String, int> shownCounts, BlackjackState state) => [
+      for (final r in state.lastRound)
+        if (shownCounts[r.uid] case final shown? when r.cards.length > shown) r.uid,
+    ];
+
 /// 21 點的結算列：名次依總分、第 5 回合的牌、總分。見 docs/specs/blackjack-board.md「結算與慶祝」。
 List<ResultRow> blackjackResultRows(BlackjackState state, BlackjackDelegate delegate, Set<String>? roomMemberIds) => [
       for (final uid in state.seats)
@@ -144,6 +150,7 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
     if (_held != null) return;
     if (blackjackRoundEnded(before?.customState, gameState.customState)) {
       setState(() => _held = gameState);
+      blackjackLastCardFlights(_shownCounts, gameState.customState).forEach(_fly);
     } else {
       _show(gameState.customState);
     }
@@ -255,6 +262,7 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
     Widget seat(SeatSlot slot, String uid) {
       final child = OpponentSeat.blackjack(
         player: state.player(uid),
+        revealed: holding,
         direction: slot == SeatSlot.left || slot == SeatSlot.right ? Axis.vertical : Axis.horizontal,
       );
       return switch (slot) {

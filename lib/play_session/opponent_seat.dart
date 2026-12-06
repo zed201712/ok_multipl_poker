@@ -33,9 +33,12 @@ class OpponentSeat extends StatelessWidget {
   /// Translation key of the top line on this player's turn.
   final String turnStatus;
 
-  /// Blackjack only: the hand's points and the total score.
+  /// Blackjack only: the hand's points (null while hidden) and the total score.
   final int? points;
   final int? score;
+
+  /// Blackjack only: whether the count line shows [points] too.
+  final bool _pointsInCount;
 
   /// Blackjack only: how this player stopped this round, shown as a badge;
   /// null while still in the round.
@@ -59,6 +62,7 @@ class OpponentSeat extends StatelessWidget {
         idleStatus = player.hasPassed ? 'pass' : null,
         turnStatus = 'game.playing_now',
         points = null,
+        _pointsInCount = false,
         score = null,
         stop = null;
 
@@ -74,13 +78,16 @@ class OpponentSeat extends StatelessWidget {
         idleStatus = player.lastActionWasCover ? 'sevens.covered' : null,
         turnStatus = 'game.playing_now',
         points = null,
+        _pointsInCount = false,
         score = null,
         stop = null;
 
   /// Everyone decides at once: a player still deciding this step counts as
-  /// on turn ("thinking"); see docs/specs/blackjack-board.md「對手座位」.
+  /// on turn ("thinking"). Points stay hidden unless bust or [revealed]
+  /// (the round's result is held); see docs/specs/blackjack-board.md「對手座位」.
   OpponentSeat.blackjack({
     required BlackjackPlayer player,
+    bool revealed = false,
     this.direction = Axis.vertical,
     super.key,
   })  : name = player.name,
@@ -94,10 +101,11 @@ class OpponentSeat extends StatelessWidget {
             ? null
             : BlackjackDelegate.isBust(player.cards)
                 ? BlackjackStop.bust
-                : BlackjackDelegate.pointsOf(player.cards) == 21
+                : revealed && BlackjackDelegate.pointsOf(player.cards) == 21
                     ? BlackjackStop.twentyOne
                     : BlackjackStop.stand,
-        points = BlackjackDelegate.pointsOf(player.cards),
+        points = revealed || BlackjackDelegate.isBust(player.cards) ? BlackjackDelegate.pointsOf(player.cards) : null,
+        _pointsInCount = revealed,
         score = player.score;
 
   /// See docs/specs/blackjack-board.md「對手座位」.
@@ -106,7 +114,11 @@ class OpponentSeat extends StatelessWidget {
     final (background, foreground, text) = switch (stop!) {
       BlackjackStop.bust => (tableScheme.error, tableScheme.onError, 'blackjack.status_bust_points'.tr(args: ['$points'])),
       BlackjackStop.twentyOne => (colors.currentTurn, colors.onCurrentTurn, 'blackjack.status_21'.tr()),
-      BlackjackStop.stand => (colors.onTable, colors.table, 'blackjack.status_stand_points'.tr(args: ['$points'])),
+      BlackjackStop.stand => (
+          colors.onTable,
+          colors.table,
+          points == null ? 'blackjack.status_stand'.tr() : 'blackjack.status_stand_points'.tr(args: ['$points'])
+        ),
     };
     return TweenAnimationBuilder<double>(
       key: ValueKey(stop),
@@ -192,7 +204,7 @@ class OpponentSeat extends StatelessWidget {
           const SizedBox(width: 4),
           Text('$coveredCount', style: countStyle),
         ],
-        if (points != null) ...[
+        if (_pointsInCount) ...[
           const SizedBox(width: 8),
           Text('$points', style: countStyle),
         ],

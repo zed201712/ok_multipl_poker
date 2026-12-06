@@ -71,6 +71,7 @@
     "hint_you_21": "21!",
     "status_thinking": "Thinking",
     "status_decided": "Decided",
+    "status_stand": "Stood",
     "status_stand_points": "Stand {}",
     "status_bust_points": "Bust {}",
     "status_21": "21",
