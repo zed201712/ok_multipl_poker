@@ -66,14 +66,18 @@
     "stand": "Stand",
     "hint_decide": "Hit or stand?",
     "hint_waiting": "Waiting for others…",
+    "hint_you_bust": "You bust",
+    "hint_you_stand": "You stand",
+    "hint_you_21": "21!",
     "status_thinking": "Thinking",
     "status_decided": "Decided",
-    "status_stand": "Stand",
-    "status_bust": "Bust",
+    "status_stand_points": "Stand {}",
+    "status_bust_points": "Bust {}",
     "status_21": "21",
     "bust_points": "Bust {}",
     "my_score": "Score {}",
     "round_result": "Round {} result",
-    "no_one_scored": "No one scored"
+    "no_one_scored": "No one scored",
+    "last_round": "Last round"
   }
 }

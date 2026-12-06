@@ -9,11 +9,15 @@ import '../entities/blackjack_player.dart';
 import '../game_internals/blackjack_delegate.dart';
 import '../entities/sevens_player.dart';
 
+/// Blackjack: how a player stopped this round.
+enum BlackjackStop { stand, bust, twentyOne }
+
 /// An opponent's seat around the table: avatar, name, cards left, and whose
 /// turn it is. See docs/specs/big-two-board.md「對手座位」 and
 /// docs/specs/sevens-board.md「對手座位」 and docs/specs/blackjack-board.md「對手座位」.
 class OpponentSeat extends StatelessWidget {
   static const turnRingKey = Key('opponent_seat_turn_ring');
+  static const badgeKey = Key('opponent_seat_badge');
 
   final String name;
   final int avatarNumber;
@@ -33,6 +37,10 @@ class OpponentSeat extends StatelessWidget {
   final int? points;
   final int? score;
 
+  /// Blackjack only: how this player stopped this round, shown as a badge;
+  /// null while still in the round.
+  final BlackjackStop? stop;
+
   final bool isCurrentTurn;
 
   /// Side seats stack top to bottom; the top seat puts the text beside the
@@ -51,7 +59,8 @@ class OpponentSeat extends StatelessWidget {
         idleStatus = player.hasPassed ? 'pass' : null,
         turnStatus = 'game.playing_now',
         points = null,
-        score = null;
+        score = null,
+        stop = null;
 
   OpponentSeat.sevens({
     required SevensPlayer player,
@@ -65,7 +74,8 @@ class OpponentSeat extends StatelessWidget {
         idleStatus = player.lastActionWasCover ? 'sevens.covered' : null,
         turnStatus = 'game.playing_now',
         points = null,
-        score = null;
+        score = null,
+        stop = null;
 
   /// Everyone decides at once: a player still deciding this step counts as
   /// on turn ("thinking"); see docs/specs/blackjack-board.md「對手座位」.
@@ -79,15 +89,38 @@ class OpponentSeat extends StatelessWidget {
         coveredCount = null,
         isCurrentTurn = !player.stood && player.decision.isEmpty,
         turnStatus = 'blackjack.status_thinking',
-        idleStatus = !player.stood
-            ? 'blackjack.status_decided'
+        idleStatus = player.stood ? null : 'blackjack.status_decided',
+        stop = !player.stood
+            ? null
             : BlackjackDelegate.isBust(player.cards)
-                ? 'blackjack.status_bust'
+                ? BlackjackStop.bust
                 : BlackjackDelegate.pointsOf(player.cards) == 21
-                    ? 'blackjack.status_21'
-                    : 'blackjack.status_stand',
+                    ? BlackjackStop.twentyOne
+                    : BlackjackStop.stand,
         points = BlackjackDelegate.pointsOf(player.cards),
         score = player.score;
+
+  /// See docs/specs/blackjack-board.md「對手座位」.
+  Widget _badge(ThemeData theme, GameTableColors colors) {
+    final tableScheme = buildTableTheme(theme).colorScheme;
+    final (background, foreground, text) = switch (stop!) {
+      BlackjackStop.bust => (tableScheme.error, tableScheme.onError, 'blackjack.status_bust_points'.tr(args: ['$points'])),
+      BlackjackStop.twentyOne => (colors.currentTurn, colors.onCurrentTurn, 'blackjack.status_21'.tr()),
+      BlackjackStop.stand => (colors.onTable, colors.table, 'blackjack.status_stand_points'.tr(args: ['$points'])),
+    };
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(stop),
+      tween: Tween(begin: 1.4, end: 1),
+      duration: const Duration(milliseconds: 300),
+      builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+      child: Container(
+        key: badgeKey,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(8)),
+        child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: foreground, fontWeight: FontWeight.bold)),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +130,10 @@ class OpponentSeat extends StatelessWidget {
 
     final Color nameColor = isCurrentTurn ? colors.currentTurn : colors.onTable;
 
-    final avatar = PlayerAvatarWidget(avatarNumber: avatarNumber, size: 40);
+    final Widget avatar = Opacity(
+      opacity: stop == BlackjackStop.bust ? 0.4 : 1,
+      child: PlayerAvatarWidget(avatarNumber: avatarNumber, size: 40),
+    );
 
     // The top line: whose turn it is wins over having passed or covered.
     final Widget? status = isCurrentTurn
@@ -108,7 +144,9 @@ class OpponentSeat extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           )
-        : idleStatus != null
+        : stop != null
+            ? _badge(theme, colors)
+            : idleStatus != null
             ? Text(
                 idleStatus!.tr(),
                 style: theme.textTheme.bodySmall?.copyWith(

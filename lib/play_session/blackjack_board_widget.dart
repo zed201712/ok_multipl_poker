@@ -19,13 +19,11 @@ import '../settings/settings.dart';
 import '../style/app_theme.dart';
 import '../style/confetti.dart';
 import '../style/my_button.dart';
-import '../widgets/card_container.dart';
 import '../widgets/game_table.dart';
 import '../widgets/player_avatar_widget.dart';
 import 'blackjack_play_area.dart';
 import 'game_result_panel.dart';
 import 'opponent_seat.dart';
-import 'sevens_table_grid.dart';
 import 'turn_label.dart';
 
 /// 對手座位的位置，見 docs/specs/blackjack-board.md「對手座位」。
@@ -54,75 +52,8 @@ List<ResultRow> blackjackResultRows(BlackjackState state, BlackjackDelegate dele
           ),
     ];
 
-/// 剛結束那一回合的結果：每人的牌、點數、有沒有 +1。見 docs/specs/blackjack-board.md「回合結果」。
-class BlackjackRoundResult extends StatelessWidget {
-  static Key rowKey(String uid) => ValueKey('blackjack_round_$uid');
-
-  final BlackjackState state;
-
-  const BlackjackRoundResult({required this.state, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.extension<GameTableColors>()!;
-    final textStyle = theme.textTheme.bodyLarge?.copyWith(color: colors.onTable, fontWeight: FontWeight.w600);
-    final nobody = state.lastRound.every((r) => !r.scored);
-
-    return CardContainer(
-      color: colors.table,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('blackjack.round_result'.tr(args: ['${state.round - 1}']), style: textStyle),
-          if (nobody) Text('blackjack.no_one_scored'.tr(), style: textStyle),
-          const SizedBox(height: 8),
-          for (final r in state.lastRound)
-            Container(
-              key: rowKey(r.uid),
-              width: 360,
-              margin: const EdgeInsets.symmetric(vertical: 2),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                border: Border.all(color: r.scored ? colors.currentTurn : Colors.transparent, width: 2),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Row(
-                children: [
-                  SizedBox(width: 96, child: Text(state.player(r.uid).name, style: textStyle, overflow: TextOverflow.ellipsis)),
-                  Expanded(
-                    child: Wrap(spacing: 2, runSpacing: 2, children: [for (final c in r.cards) SevensCardFace(card: c)]),
-                  ),
-                  SizedBox(
-                    width: 64,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        BlackjackDelegate.isBust(r.cards)
-                            ? 'blackjack.bust_points'.tr(args: ['${BlackjackDelegate.pointsOf(r.cards)}'])
-                            : '${BlackjackDelegate.pointsOf(r.cards)}',
-                        style: textStyle,
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 40,
-                    child: r.scored
-                        ? Text('+1', textAlign: TextAlign.end, style: textStyle?.copyWith(color: colors.currentTurn))
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The Blackjack game: the table, the opponents around it, my hand, the
-/// round results and the final results. See docs/specs/blackjack-board.md.
+/// The Blackjack game: the table, the opponents around it, my hand and the
+/// final results. See docs/specs/blackjack-board.md.
 class BlackjackBoardWidget extends StatefulWidget {
   /// Same design resolution as Big Two.
   static const Size designSize = Size(896, 414);
@@ -140,7 +71,6 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
   static const _table = Rect.fromLTWH(104, 64, 688, 344);
   static const _celebrationDuration = Duration(milliseconds: 2000);
   static const _preCelebrationDuration = Duration(milliseconds: 500);
-  static const _roundResultDuration = Duration(milliseconds: 2000);
   static const _flyDuration = Duration(milliseconds: 300);
   static const _topColumnWidth = 688 / 3;
 
@@ -155,9 +85,6 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
 
   bool _duringCelebration = false;
   GameStatus _previousGameStatus = GameStatus.idle;
-
-  /// The state the round result shows, while it is up.
-  BlackjackState? _roundResult;
 
   /// Last seen round and card counts; null before the first state.
   int? _shownRound;
@@ -208,7 +135,6 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
         if (newRound || (before != null && p.cards.length > before)) _fly(p.uid);
       }
     }
-    if (newRound && gameState.gameStatus == GameStatus.playing && state.round > _shownRound!) _showRoundResult(state);
     _shownRound = state.round;
     _shownCounts = counts;
   }
@@ -219,13 +145,6 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
     Future<void>.delayed(_flyDuration, () {
       if (mounted) setState(() => _flights.remove(id));
     });
-  }
-
-  Future<void> _showRoundResult(BlackjackState state) async {
-    setState(() => _roundResult = state);
-    await Future<void>.delayed(_roundResultDuration);
-    if (!mounted || _roundResult != state) return;
-    setState(() => _roundResult = null);
   }
 
   @override
@@ -335,23 +254,11 @@ class _BlackjackBoardWidgetState extends State<BlackjackBoardWidget> {
                                 ),
                               ),
                             )
-                          : Stack(
-                              children: [
-                                BlackjackPlayArea(
-                                  state: state,
-                                  myId: _userId,
-                                  onHit: _gameController.hit,
-                                  onStand: _gameController.stand,
-                                ),
-                                if (_roundResult case final shown?)
-                                  Positioned.fill(
-                                    child: AbsorbPointer(
-                                      child: Center(
-                                        child: FittedBox(fit: BoxFit.scaleDown, child: BlackjackRoundResult(state: shown)),
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                          : BlackjackPlayArea(
+                              state: state,
+                              myId: _userId,
+                              onHit: _gameController.hit,
+                              onStand: _gameController.stand,
                             ),
                     ),
                   ),

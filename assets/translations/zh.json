@@ -66,14 +66,18 @@
     "stand": "停牌",
     "hint_decide": "要牌還是停牌？",
     "hint_waiting": "等其他玩家…",
+    "hint_you_bust": "你爆牌了",
+    "hint_you_stand": "你停牌了",
+    "hint_you_21": "21！",
     "status_thinking": "考慮中",
     "status_decided": "已決定",
-    "status_stand": "停牌",
-    "status_bust": "爆牌",
+    "status_stand_points": "停牌 {}",
+    "status_bust_points": "爆牌 {}",
     "status_21": "21",
     "bust_points": "爆 {}",
     "my_score": "總分 {}",
     "round_result": "第 {} 回合結果",
-    "no_one_scored": "沒有人得分"
+    "no_one_scored": "沒有人得分",
+    "last_round": "上回合"
   }
 }
